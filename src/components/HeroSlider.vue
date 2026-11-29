@@ -1,43 +1,61 @@
 
 <template>
-  <section class="hero-section">
+  <section v-if="slides.length" class="hero-section">
     <div class="hero-slider">
 
       <div
         v-for="(slide, index) in slides"
-        :key="index"
+        :key="slide.id"
         class="hero-slide"
         :class="{ active: currentSlide === index }"
-        :style="{ backgroundImage: `url(${slide.image})` }"
+        :style="{ backgroundImage: `url('${slide.image}')` }"
       >
         <div class="hero-overlay"></div>
 
         <div class="hero-content">
-          <span class="hero-subtitle">{{ slide.subtitle }}</span>
+          <span v-if="slide.subtitle" class="hero-subtitle">
+            {{ slide.subtitle }}
+          </span>
 
           <h1>{{ slide.title }}</h1>
 
-          <p>{{ slide.description }}</p>
+          <p v-if="slide.description">
+            {{ slide.description }}
+          </p>
 
-          <RouterLink to="/shop" class="hero-button">
+          <RouterLink
+            v-if="slide.button"
+            :to="slide.buttonLink || '/shop'"
+            class="hero-button"
+          >
             {{ slide.button }}
             <i class="bi bi-arrow-right"></i>
           </RouterLink>
         </div>
       </div>
 
-      <button class="slider-arrow prev" @click="previousSlide" aria-label="Previous slide">
+      <button
+        v-if="slides.length > 1"
+        class="slider-arrow prev"
+        @click="previousSlide"
+        aria-label="Previous slide"
+      >
         <i class="bi bi-chevron-left"></i>
       </button>
 
-      <button class="slider-arrow next" @click="nextSlide" aria-label="Next slide">
+      <button
+        v-if="slides.length > 1"
+        class="slider-arrow next"
+        @click="nextSlide"
+        aria-label="Next slide"
+      >
         <i class="bi bi-chevron-right"></i>
       </button>
 
-      <div class="slider-dots">
+      <div v-if="slides.length > 1" class="slider-dots">
         <button
           v-for="(slide, index) in slides"
-          :key="index"
+          :key="slide.id"
           :class="{ active: currentSlide === index }"
           @click="goToSlide(index)"
           :aria-label="`Go to slide ${index + 1}`"
@@ -50,41 +68,77 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import api, { getImageUrl } from '../services/api'
 
 const currentSlide = ref(0)
+const slides = ref([])
+
 let sliderInterval = null
 
-const slides = [
-  {
-    subtitle: 'ELEGANCE IN EVERY THREAD',
-    title: 'Discover Your Perfect Style',
-    description: 'Explore beautiful sarees and exclusive fashion collections for every special moment.',
-    button: 'Explore Collection',
-    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2000&q=90'
-  },
-  {
-    subtitle: 'NEW COLLECTION 2026',
-    title: 'Tradition Meets Modern Fashion',
-    description: 'Find your favourite outfits with timeless beauty and contemporary elegance.',
-    button: 'Shop Now',
-    image: 'https://images.unsplash.com/photo-1583391733956-6c78276477e1?auto=format&fit=crop&w=2000&q=90'
-  },
-  {
-    subtitle: 'SPECIAL COLLECTION',
-    title: 'Make Every Occasion Special',
-    description: 'Discover exclusive styles selected to make your moments more beautiful.',
-    button: 'Discover More',
-    image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=2000&q=90'
+async function fetchSlides() {
+  try {
+    const response = await api.get('/public/sliders')
+
+    const data = response.data
+
+    const rows = Array.isArray(data)
+      ? data
+      : Array.isArray(data.sliders)
+        ? data.sliders
+        : Array.isArray(data.data)
+          ? data.data
+          : []
+
+    console.log('Slider API Response:', data)
+
+    slides.value = rows
+      .filter(item => {
+        return String(item.status).toLowerCase() === 'active'
+      })
+      .map(item => ({
+        id: item.id,
+        subtitle: item.slogan || '',
+        title: item.title || '',
+        description: item.description || '',
+        button: item.button_text || '',
+        buttonLink: item.button_link || '/shop',
+        image: getImageUrl(item.image_url || item.image)
+      }))
+      .filter(item => item.id && item.image && item.title)
+
+    console.log('Slider Data:', slides.value)
+
+    currentSlide.value = 0
+
+    stopSlider()
+
+    if (slides.value.length > 1) {
+      startSlider()
+    }
+  } catch (error) {
+    console.error(
+      'Slider loading failed:',
+      error.response?.data || error.message
+    )
+
+    slides.value = []
+    stopSlider()
   }
-]
+}
 
 function nextSlide() {
-  currentSlide.value = (currentSlide.value + 1) % slides.length
+  if (slides.value.length <= 1) return
+
+  currentSlide.value =
+    (currentSlide.value + 1) % slides.value.length
 }
 
 function previousSlide() {
+  if (slides.value.length <= 1) return
+
   currentSlide.value =
-    (currentSlide.value - 1 + slides.length) % slides.length
+    (currentSlide.value - 1 + slides.value.length) %
+    slides.value.length
 }
 
 function goToSlide(index) {
@@ -93,7 +147,11 @@ function goToSlide(index) {
 }
 
 function startSlider() {
-  sliderInterval = setInterval(nextSlide, 5000)
+  stopSlider()
+
+  if (slides.value.length > 1) {
+    sliderInterval = setInterval(nextSlide, 5000)
+  }
 }
 
 function stopSlider() {
@@ -104,11 +162,10 @@ function stopSlider() {
 }
 
 function restartSlider() {
-  stopSlider()
   startSlider()
 }
 
-onMounted(startSlider)
+onMounted(fetchSlides)
 onUnmounted(stopSlider)
 </script>
 

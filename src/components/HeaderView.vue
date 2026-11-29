@@ -1,3 +1,4 @@
+
 <template>
   <div class="store-header-wrapper">
     <div class="store-header">
@@ -5,14 +6,11 @@
 
         <!-- LOGO -->
         <RouterLink to="/" class="logo">
-          <span class="logo-icon">
-            <i class="bi bi-bag-heart-fill"></i>
-          </span>
-
-          <span class="logo-text">
-            Bastro<span class="logo-purple">Kutir</span>
-            <small>Fashion & Lifestyle</small>
-          </span>
+          <img
+            src="/images/bastro-kutir-logo.png"
+            alt="Bastro Kutir"
+            class="logo-image"
+          />
         </RouterLink>
 
         <!-- NAVIGATION -->
@@ -34,7 +32,10 @@
             @keyup.enter="searchProducts"
           />
 
-          <button @click="searchProducts" aria-label="Search">
+          <button
+            @click="searchProducts"
+            aria-label="Search products"
+          >
             <i class="bi bi-search"></i>
           </button>
         </div>
@@ -88,7 +89,11 @@
       <Transition name="mobile-menu">
         <nav v-if="mobileMenuOpen" class="mobile-navigation">
 
-          <RouterLink to="/" exact-active-class="active" @click="closeMobileMenu">
+          <RouterLink
+            to="/"
+            exact-active-class="active"
+            @click="closeMobileMenu"
+          >
             <i class="bi bi-house"></i> Home
           </RouterLink>
 
@@ -120,13 +125,16 @@
       </Transition>
     </div>
 
-    <!-- FIXED HEADER-ER JONNO SPACE (CONTENT JENO NICHE NA DUKE) -->
+    <!-- FIXED HEADER SPACE -->
     <div class="store-header-spacer" aria-hidden="true"></div>
   </div>
 </template>
-
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
+
+const router = useRouter()
+const route = useRoute()
 
 defineProps({
   cartCount: {
@@ -139,26 +147,94 @@ defineProps({
   }
 })
 
-const searchQuery = ref('')
+const searchQuery = ref(
+  typeof route.query.search === 'string'
+    ? route.query.search
+    : ''
+)
+
 const mobileMenuOpen = ref(false)
 
-function searchProducts() {
-  if (!searchQuery.value.trim()) return
+let searchTimer = null
 
-  window.dispatchEvent(
-    new CustomEvent('product-search', {
-      detail: searchQuery.value.trim()
+// URL থেকে Search Query Sync
+watch(
+  () => route.query.search,
+  newSearch => {
+    searchQuery.value =
+      typeof newSearch === 'string' ? newSearch : ''
+  }
+)
+
+// SEARCH INPUT WATCH
+watch(searchQuery, (newValue) => {
+  if (!route.path.startsWith('/shop')) return
+
+  clearTimeout(searchTimer)
+
+  const keyword = newValue.trim()
+
+  const { search, ...otherQuery } = route.query
+
+  // সব লেখা মুছে ফেললে সঙ্গে সঙ্গে সব Product দেখাবে
+  if (!keyword) {
+    if (search) {
+      router.replace({
+        path: '/shop',
+        query: otherQuery
+      })
+    }
+    return
+  }
+
+  // লেখা বন্ধ করার 300ms পর Search হবে
+  searchTimer = setTimeout(() => {
+    if (route.path !== '/shop') return
+
+    if (route.query.search === keyword) return
+
+    router.replace({
+      path: '/shop',
+      query: {
+        ...otherQuery,
+        search: keyword
+      }
     })
-  )
+  }, 300)
+})
+
+// DYNAMIC PRODUCT SEARCH
+function searchProducts() {
+  clearTimeout(searchTimer)
+
+  const keyword = searchQuery.value.trim()
+
+  if (!keyword) {
+    router.push({
+      path: '/shop',
+      query: {}
+    })
+  } else {
+    router.push({
+      path: '/shop',
+      query: {
+        search: keyword
+      }
+    })
+  }
 
   closeMobileMenu()
 }
 
+// CLOSE MOBILE MENU
 function closeMobileMenu() {
   mobileMenuOpen.value = false
 }
-</script>
 
+onUnmounted(() => {
+  clearTimeout(searchTimer)
+})
+</script>
 <style scoped>
 .store-header-wrapper,
 .store-header-wrapper *,
@@ -201,43 +277,18 @@ function closeMobileMenu() {
 .logo {
   display: flex;
   align-items: center;
-  gap: 9px;
-  color: #242039;
-  text-decoration: none;
+  justify-content: center;
   flex-shrink: 0;
+  text-decoration: none;
+  overflow: hidden;
 }
 
-.logo-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #ffb52e, #f58a13);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-}
-
-.logo-text {
-  font-size: 23px;
-  font-weight: 850;
-  letter-spacing: -1px;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-
-.logo-purple {
-  color: #7738dc;
-}
-
-.logo-text small {
+.logo-image {
+  width: auto;
+  height: 68px;
+  max-width: 180px;
+  object-fit: contain;
   display: block;
-  margin-top: 4px;
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  color: #9691a6;
-  text-transform: uppercase;
 }
 
 /* NAVIGATION */
@@ -440,14 +491,9 @@ function closeMobileMenu() {
     gap: 13px;
   }
 
-  .logo-text {
-    font-size: 20px;
-  }
-
-  .logo-icon {
-    width: 38px;
-    height: 38px;
-    font-size: 21px;
+  .logo-image {
+    height: 60px;
+    max-width: 145px;
   }
 
   .nav-links {
@@ -484,14 +530,9 @@ function closeMobileMenu() {
     padding: 0 1.5%;
   }
 
-  .logo-text {
-    font-size: 18px;
-  }
-
-  .logo-icon {
-    width: 34px;
-    height: 34px;
-    font-size: 19px;
+  .logo-image {
+    height: 52px;
+    max-width: 115px;
   }
 
   .nav-links {
@@ -530,24 +571,9 @@ function closeMobileMenu() {
     gap: 9px;
   }
 
-  .logo {
-    gap: 6px;
-  }
-
-  .logo-icon {
-    width: 34px;
-    height: 34px;
-    font-size: 19px;
-    border-radius: 8px;
-  }
-
-  .logo-text {
-    font-size: 18px;
-  }
-
-  .logo-text small {
-    font-size: 7px;
-    letter-spacing: 1px;
+  .logo-image {
+    height: 55px;
+    max-width: 115px;
   }
 
   .nav-links {
@@ -630,14 +656,9 @@ function closeMobileMenu() {
     padding: 0 8px;
   }
 
-  .logo-text {
-    font-size: 16px;
-  }
-
-  .logo-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 17px;
+  .logo-image {
+    height: 48px;
+    max-width: 95px;
   }
 
   .search-box input {

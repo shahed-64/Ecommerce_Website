@@ -7,67 +7,82 @@
     />
 
     <main>
-      <!-- HERO -->
-      <section class="about-hero">
-        <div class="hero-overlay"></div>
+      <!-- DYNAMIC HEADER BANNER -->
+      <section
+        v-if="headerBanner"
+        class="about-dynamic-banner"
+        :style="{
+          backgroundImage: `linear-gradient(90deg, rgba(32,24,20,.83), rgba(32,24,20,.35)), url('${getImageUrl(headerBanner.image_url || headerBanner.image)}')`
+        }"
+      >
+        <div class="about-banner-content">
+          <span>BASTRO KUTIR</span>
 
-        <div class="hero-content">
-          <span>OUR STORY</span>
-          <h1>Tradition Meets<br />Timeless Elegance</h1>
-          <p>
-            Bringing beautiful fashion, timeless traditions and
-            exceptional quality together for every occasion.
+          <h1>{{ headerBanner.title }}</h1>
+
+          <p v-if="headerBanner.description">
+            {{ headerBanner.description }}
           </p>
 
-          <a href="#our-story" class="hero-btn">
-            DISCOVER OUR STORY
-            <i class="bi bi-arrow-down"></i>
+          <a
+            v-if="headerBanner.button_text && headerBanner.button_link"
+            :href="headerBanner.button_link"
+            class="about-banner-btn"
+          >
+            {{ headerBanner.button_text }}
+            <i class="bi bi-arrow-right"></i>
           </a>
-        </div>
-
-        <div class="hero-caption">
-          <span>BASTRO KUTIR</span>
-          <small>STYLE • CULTURE • ELEGANCE</small>
         </div>
       </section>
 
       <!-- BRAND INTRO -->
-      <section class="brand-intro" id="our-story">
+      <section
+        v-if="brandIntro"
+        class="brand-intro"
+        id="our-story"
+      >
         <div class="intro-image">
           <img
-            src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=90"
-            alt="Traditional fashion collection"
+            v-if="brandIntro.image"
+            :src="getImageUrl(brandIntro.image)"
+            :alt="brandIntro.title || 'Bastro Kutir'"
           />
+
           <div class="image-label">
             <span>BASTRO KUTIR</span>
-            <small>Celebrating timeless style</small>
+            <small>{{ brandIntro.subtitle || 'Celebrating timeless style' }}</small>
           </div>
         </div>
 
         <div class="intro-content">
-          <span class="section-label">WELCOME TO BASTRO KUTIR</span>
+          <span class="section-label">
+            {{ brandIntro.subtitle || 'WELCOME TO BASTRO KUTIR' }}
+          </span>
 
-          <h2>Where Every Thread Tells A Story</h2>
+          <h2>{{ brandIntro.title }}</h2>
 
-          <p>
-            Fashion is more than what we wear. It is a reflection
-            of our personality, culture and individuality.
+          <p v-if="brandIntro.description">
+            {{ brandIntro.description }}
           </p>
 
-          <p>
-            At Bastro Kutir, we believe that every outfit should
-            make you feel confident, comfortable and beautiful.
-            Our collections bring together traditional charm
-            and contemporary style for every moment of life.
+          <p v-if="brandIntro.content">
+            {{ brandIntro.content }}
           </p>
 
-          <p>
-            From elegant sarees and beautiful three pieces to
-            stylish panjabis and quality fabrics, we aim to make
-            your shopping experience special.
-          </p>
+          <a
+            v-if="brandIntro.button_text && brandIntro.button_link"
+            :href="brandIntro.button_link"
+            class="text-link"
+          >
+            {{ brandIntro.button_text }}
+            <i class="bi bi-arrow-right"></i>
+          </a>
 
-          <RouterLink to="/shop" class="text-link">
+          <RouterLink
+            v-else
+            to="/shop"
+            class="text-link"
+          >
             EXPLORE OUR COLLECTION
             <i class="bi bi-arrow-right"></i>
           </RouterLink>
@@ -75,102 +90,89 @@
       </section>
 
       <!-- BRAND VALUES -->
-      <section class="values-section">
+      <section
+        v-if="values.length"
+        class="values-section"
+      >
         <div class="section-heading">
           <span class="section-label">WHAT WE BELIEVE</span>
           <h2>Our Values</h2>
-          <p>
-            The principles that guide everything we do.
-          </p>
+          <p>The principles that guide everything we do.</p>
         </div>
 
         <div class="values-grid">
-          <div class="value-card">
+          <div
+            v-for="value in values"
+            :key="value.id"
+            class="value-card"
+          >
             <div class="value-icon">
-              <i class="bi bi-gem"></i>
+              <i :class="value.icon || 'bi bi-gem'"></i>
             </div>
-            <h3>Quality First</h3>
-            <p>
-              We focus on quality materials, beautiful designs
-              and products you can feel good wearing.
-            </p>
-          </div>
 
-          <div class="value-card">
-            <div class="value-icon">
-              <i class="bi bi-heart"></i>
-            </div>
-            <h3>Customer Happiness</h3>
-            <p>
-              Your satisfaction matters. We want every shopping
-              experience to be simple and enjoyable.
-            </p>
-          </div>
+            <h3>{{ value.title }}</h3>
 
-          <div class="value-card">
-            <div class="value-icon">
-              <i class="bi bi-stars"></i>
-            </div>
-            <h3>Timeless Style</h3>
-            <p>
-              We celebrate traditional beauty while embracing
-              modern fashion and everyday elegance.
-            </p>
-          </div>
-
-          <div class="value-card">
-            <div class="value-icon">
-              <i class="bi bi-shield-check"></i>
-            </div>
-            <h3>Trust & Care</h3>
-            <p>
-              We believe in honest service, thoughtful care
-              and building lasting customer relationships.
-            </p>
+            <p>{{ value.description }}</p>
           </div>
         </div>
       </section>
 
       <!-- MISSION & VISION -->
-      <section class="mission-section" style="height:900px">
+      <section
+        v-if="mission || vision"
+        class="mission-section"
+      >
         <div class="mission-image">
           <img
-            src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1100&q=90"
-            alt="Traditional fashion collection"
+            v-if="missionImage"
+            :src="getImageUrl(missionImage)"
+            alt="Bastro Kutir mission and vision"
             @error="$event.target.style.display = 'none'"
           />
         </div>
 
         <div class="mission-content">
-          <div class="mission-item">
-            <span class="section-label">OUR PURPOSE</span>
-            <h2>Our Mission</h2>
+          <div v-if="mission" class="mission-item">
+            <span class="section-label">
+              {{ mission.subtitle || 'OUR PURPOSE' }}
+            </span>
+
+            <h2>{{ mission.title }}</h2>
+
             <p>
-              To make beautiful, quality fashion accessible
-              while providing a convenient and enjoyable
-              shopping experience for every customer.
+              {{ mission.description || mission.content }}
             </p>
           </div>
 
-          <div class="mission-divider"></div>
+          <div
+            v-if="mission && vision"
+            class="mission-divider"
+          ></div>
 
-          <div class="mission-item">
-            <span class="section-label">OUR DREAM</span>
-            <h2>Our Vision</h2>
+          <div v-if="vision" class="mission-item">
+            <span class="section-label">
+              {{ vision.subtitle || 'OUR DREAM' }}
+            </span>
+
+            <h2>{{ vision.title }}</h2>
+
             <p>
-              To become a trusted fashion destination where
-              tradition, creativity and modern style come
-              together in every collection.
+              {{ vision.description || vision.content }}
             </p>
           </div>
         </div>
       </section>
 
       <!-- COLLECTION -->
-      <section class="collection-section">
+      <section
+        v-if="collections.length"
+        class="collection-section"
+      >
         <div class="collection-heading">
           <span class="section-label">EXPLORE OUR WORLD</span>
+
           <h2>Something Beautiful For Everyone</h2>
+
           <p>
             Discover styles that celebrate your individuality.
           </p>
@@ -178,52 +180,28 @@
 
         <div class="collection-grid">
           <RouterLink
-            to="/shop?category=Saree"
-            class="collection-card collection-large"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=90"
-              alt="Saree collection"
-            />
-            <div class="collection-overlay">
-              <span>TRADITIONAL ELEGANCE</span>
-              <h3>Saree Collection</h3>
-              <span class="collection-link">
-                EXPLORE NOW <i class="bi bi-arrow-right"></i>
-              </span>
-            </div>
-          </RouterLink>
-
-          <RouterLink
-            to="/shop?category=Three%20Piece"
+            v-for="(collection, index) in collections"
+            :key="collection.id"
+            :to="collection.button_link || '/shop'"
             class="collection-card"
+            :class="{ 'collection-large': index === 0 }"
           >
             <img
-              src="https://images.unsplash.com/photo-1583391733956-6c78276477e8?auto=format&fit=crop&w=800&q=90"
-              alt="Three piece collection"
+              v-if="collection.image"
+              :src="getImageUrl(collection.image)"
+              :alt="collection.title"
             />
-            <div class="collection-overlay">
-              <span>EVERYDAY BEAUTY</span>
-              <h3>Three Piece</h3>
-              <span class="collection-link">
-                EXPLORE NOW <i class="bi bi-arrow-right"></i>
-              </span>
-            </div>
-          </RouterLink>
 
-          <RouterLink
-            to="/shop?category=Panjabi"
-            class="collection-card"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&w=800&q=90"
-              alt="Panjabi collection"
-            />
             <div class="collection-overlay">
-              <span>CLASSIC STYLE</span>
-              <h3>Panjabi</h3>
+              <span>
+                {{ collection.subtitle || 'BASTRO KUTIR COLLECTION' }}
+              </span>
+
+              <h3>{{ collection.title }}</h3>
+
               <span class="collection-link">
-                EXPLORE NOW <i class="bi bi-arrow-right"></i>
+                {{ collection.button_text || 'EXPLORE NOW' }}
+                <i class="bi bi-arrow-right"></i>
               </span>
             </div>
           </RouterLink>
@@ -231,45 +209,40 @@
       </section>
 
       <!-- WHY CHOOSE US -->
-      <section class="why-section">
+      <section
+        v-if="whyChooseUs.length"
+        class="why-section"
+      >
         <div class="why-image">
           <img
-            src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1100&q=90"
-            alt="Fashion shopping"
+            v-if="whyChooseUs[0].image"
+            :src="getImageUrl(whyChooseUs[0].image)"
+            alt="Bastro Kutir shopping experience"
+            @error="$event.target.style.display = 'none'"
           />
         </div>
 
         <div class="why-content">
-          <span class="section-label">THE BASTRO KUTIR EXPERIENCE</span>
-          <h2>Fashion That Feels Like You</h2>
+          <span class="section-label">
+            THE BASTRO KUTIR EXPERIENCE
+          </span>
 
-          <p>
-            We want finding your favourite outfit to be
-            an experience worth remembering.
-          </p>
+          <h2>{{ whyChooseUs[0].title }}</h2>
+
+          <p>{{ whyChooseUs[0].description }}</p>
 
           <div class="why-list">
-            <div class="why-item">
+            <div
+              v-for="item in whyChooseUs"
+              :key="item.id"
+              class="why-item"
+            >
               <i class="bi bi-check-circle-fill"></i>
-              <div>
-                <h4>Carefully Selected Collections</h4>
-                <p>Styles chosen with attention to beauty and quality.</p>
-              </div>
-            </div>
 
-            <div class="why-item">
-              <i class="bi bi-check-circle-fill"></i>
               <div>
-                <h4>Convenient Online Shopping</h4>
-                <p>Explore and shop your favourite styles with ease.</p>
-              </div>
-            </div>
+                <h4>{{ item.subtitle || item.title }}</h4>
 
-            <div class="why-item">
-              <i class="bi bi-check-circle-fill"></i>
-              <div>
-                <h4>Customer-Focused Service</h4>
-                <p>We are here to make your shopping experience better.</p>
+                <p>{{ item.description }}</p>
               </div>
             </div>
           </div>
@@ -281,18 +254,30 @@
         </div>
       </section>
 
-      <!-- FINAL CTA -->
-      <section class="about-cta">
+      <!-- DYNAMIC FOOTER BANNER -->
+      <section
+        v-if="footerBanner"
+        class="about-footer-banner"
+        :style="{
+          backgroundImage: `linear-gradient(rgba(36,27,22,.78), rgba(36,27,22,.78)), url('${getImageUrl(footerBanner.image_url || footerBanner.image)}')`
+        }"
+      >
         <span>YOUR STYLE, YOUR STORY</span>
-        <h2>Let's Celebrate Your Style</h2>
-        <p>
-          Find something beautiful for every moment.
-          Your next favourite outfit is waiting.
+
+        <h2>{{ footerBanner.title }}</h2>
+
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
         </p>
 
-        <RouterLink to="/shop" class="cta-btn">
-          SHOP NOW <i class="bi bi-arrow-right"></i>
-        </RouterLink>
+        <a
+          v-if="footerBanner.button_text && footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="about-banner-btn"
+        >
+          {{ footerBanner.button_text }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
       </section>
     </main>
 
@@ -300,17 +285,175 @@
   </div>
 </template>
 
+
 <script setup>
+import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
+import api, { getImageUrl } from '../services/api'
 
-const {
-  cartCount,
-  cartTotal
-} = useCart()
+const { cartCount, cartTotal } = useCart()
+
+// Banners
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+// About Page Contents
+const aboutContents = ref([])
+
+// Section data
+const brandIntro = computed(() => {
+  return aboutContents.value.find(
+    item => item.section_key === 'brand_intro'
+  ) || null
+})
+
+const values = computed(() => {
+  return aboutContents.value.filter(
+    item => item.section_key === 'our_values'
+  )
+})
+
+const mission = computed(() => {
+  return aboutContents.value.find(
+    item =>
+      item.section_key === 'mission_vision' &&
+      item.item_key?.toLowerCase() === 'mission'
+  ) || null
+})
+
+const vision = computed(() => {
+  return aboutContents.value.find(
+    item =>
+      item.section_key === 'mission_vision' &&
+      item.item_key?.toLowerCase() === 'vision'
+  ) || null
+})
+
+const missionImage = computed(() => {
+  return (
+    mission.value?.image ||
+    vision.value?.image ||
+    brandIntro.value?.image ||
+    ''
+  )
+})
+
+const collections = computed(() => {
+  return aboutContents.value.filter(
+    item => item.section_key === 'collections'
+  )
+})
+
+const whyChooseUs = computed(() => {
+  return aboutContents.value.filter(
+    item => item.section_key === 'why_choose_us'
+  )
+})
+
+// Banner Status
+const isBannerActive = (status) => {
+  return (
+    status === true ||
+    status === 1 ||
+    status === '1' ||
+    status === 'true' ||
+    status === 'active'
+  )
+}
+
+// Fetch Banners
+const fetchPageBanners = async () => {
+  try {
+    const response = await api.get('/public/banners', {
+      params: {
+        page: 'about'
+      }
+    })
+
+    const result = response.data
+
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.data)
+        ? result.data
+        : Array.isArray(result?.banners)
+          ? result.banners
+          : []
+
+    headerBanner.value = banners.find(banner =>
+      banner.position === 'header' &&
+      isBannerActive(banner.status)
+    ) || null
+
+    footerBanner.value = banners.find(banner =>
+      banner.position === 'footer' &&
+      isBannerActive(banner.status)
+    ) || null
+
+  } catch (error) {
+    console.error('About Page Banner Error:', error)
+
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
+
+// Fetch About Contents
+const fetchAboutContents = async () => {
+  try {
+    const response = await api.get('/public/about')
+
+    const result = response.data
+
+    const data = result?.data || {}
+
+    // API returns grouped data by section_key.
+    // Supports both grouped and flat response formats.
+    if (Array.isArray(data)) {
+      aboutContents.value = data.filter(
+        item => item.is_active === true ||
+                item.is_active === 1 ||
+                item.is_active === '1'
+      )
+    } else {
+      aboutContents.value = Object.values(data)
+        .flat()
+        .filter(item =>
+          item &&
+          (
+            item.is_active === true ||
+            item.is_active === 1 ||
+            item.is_active === '1'
+          )
+        )
+    }
+
+    // Sort each section by sort_order
+    aboutContents.value.sort((a, b) => {
+      return Number(a.sort_order || 0) - Number(b.sort_order || 0)
+    })
+
+  } catch (error) {
+    console.error('About Page Content Error:', error)
+    aboutContents.value = []
+  }
+}
+
+// Load Page Data
+const loadAboutPage = async () => {
+  await Promise.all([
+    fetchPageBanners(),
+    fetchAboutContents()
+  ])
+}
+
+onMounted(() => {
+  loadAboutPage()
+})
 </script>
 
 <style scoped>
@@ -335,64 +478,51 @@ const {
   margin-bottom: 16px;
 }
 
-/* HERO */
+/* DYNAMIC HEADER BANNER */
 
-.about-hero {
+.about-dynamic-banner {
   position: relative;
-  min-height: 570px;
+  min-height: 480px;
   display: flex;
   align-items: center;
   padding: 70px 10%;
-  background:
-    url('https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=2000&q=90')
-    center 42% / cover no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(32, 24, 20, .83),
-    rgba(32, 24, 20, .48),
-    rgba(32, 24, 20, .08)
-  );
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
+.about-banner-content {
   max-width: 650px;
   color: #fff;
 }
 
-.hero-content > span {
+.about-banner-content > span {
   color: #d8b783;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 4px;
 }
 
-.hero-content h1 {
+.about-banner-content h1 {
   font-family: Georgia, serif;
-  font-size: clamp(43px, 6vw, 72px);
-  line-height: 1.12;
+  font-size: clamp(40px, 6vw, 65px);
+  line-height: 1.15;
   font-weight: 400;
-  margin: 22px 0;
+  margin: 20px 0;
 }
 
-.hero-content p {
+.about-banner-content p {
   max-width: 470px;
   color: #eee7df;
   font-size: 14px;
   line-height: 1.9;
-  margin-bottom: 30px;
+  margin-bottom: 25px;
 }
 
-.hero-btn {
+.about-banner-btn {
   display: inline-flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
   padding: 15px 25px;
   background: #bd955e;
   color: #fff;
@@ -403,33 +533,9 @@ const {
   transition: .3s;
 }
 
-.hero-btn:hover {
+.about-banner-btn:hover {
   background: #fff;
   color: #302923;
-}
-
-.hero-caption {
-  position: absolute;
-  z-index: 1;
-  right: 8%;
-  bottom: 35px;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-}
-
-.hero-caption span {
-  font-family: Georgia, serif;
-  font-size: 18px;
-  letter-spacing: 3px;
-}
-
-.hero-caption small {
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: #e0c49e;
 }
 
 /* BRAND INTRO */
@@ -792,56 +898,37 @@ const {
   background: #bd955e;
 }
 
-/* CTA */
+/* DYNAMIC FOOTER BANNER */
 
-.about-cta {
+.about-footer-banner {
   padding: 85px 20px;
   text-align: center;
   color: #fff;
-  background:
-    linear-gradient(rgba(36,27,22,.83), rgba(36,27,22,.83)),
-    url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85')
-    center / cover no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
-.about-cta > span {
+.about-footer-banner > span {
   color: #d9b987;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 3px;
 }
 
-.about-cta h2 {
+.about-footer-banner h2 {
   font-family: Georgia, serif;
   font-size: 43px;
   font-weight: 400;
   margin: 17px 0;
 }
 
-.about-cta p {
+.about-footer-banner p {
   color: #e0d8d0;
   font-size: 14px;
   line-height: 1.8;
-  margin-bottom: 27px;
-}
-
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-  padding: 15px 30px;
-  background: #bd955e;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-decoration: none;
-  transition: .3s;
-}
-
-.cta-btn:hover {
-  background: #fff;
-  color: #302923;
+  max-width: 550px;
+  margin: 0 auto 27px;
 }
 
 /* RESPONSIVE */
@@ -865,23 +952,17 @@ const {
 }
 
 @media (max-width: 650px) {
-  .about-hero {
-    min-height: 480px;
+  .about-dynamic-banner {
+    min-height: 400px;
     padding: 55px 25px;
-    background-position: 60% center;
   }
 
-  .hero-content h1 {
-    font-size: 44px;
+  .about-banner-content h1 {
+    font-size: 40px;
   }
 
-  .hero-content p {
+  .about-banner-content p {
     font-size: 13px;
-  }
-
-  .hero-caption {
-    right: 20px;
-    bottom: 20px;
   }
 
   .brand-intro {
@@ -998,11 +1079,11 @@ const {
     font-size: 36px;
   }
 
-  .about-cta {
+  .about-footer-banner {
     padding: 65px 20px;
   }
 
-  .about-cta h2 {
+  .about-footer-banner h2 {
     font-size: 34px;
   }
 }

@@ -6,28 +6,35 @@
       :cart-total="cartTotal"
     />
 
+    <!-- DYNAMIC HEADER BANNER -->
+    <section
+      v-if="headerBanner"
+      class="contact-backend-banner contact-header-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getImageUrl(headerBanner.image_url || headerBanner.image)}')`
+      }"
+    >
+      <div class="contact-banner-content">
+        <h2 v-if="headerBanner.title">
+          {{ headerBanner.title }}
+        </h2>
+
+        <p v-if="headerBanner.description">
+          {{ headerBanner.description }}
+        </p>
+
+        <a
+          v-if="headerBanner.button_link"
+          :href="headerBanner.button_link"
+          class="contact-banner-button"
+        >
+          {{ headerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
+
     <main>
-      <!-- HERO -->
-      <section class="contact-hero">
-        <div class="hero-overlay"></div>
-
-        <div class="hero-content">
-          <span class="hero-eyebrow">WE WOULD LOVE TO HEAR FROM YOU</span>
-          <h1>Let's Start a<br /><em>Conversation.</em></h1>
-          <p>
-            Questions, feedback or simply want to say hello?
-            We're always happy to connect with you.
-          </p>
-
-          <a href="#contact-main" class="hero-button">
-            GET IN TOUCH
-            <i class="bi bi-arrow-down"></i>
-          </a>
-        </div>
-
-        <div class="hero-side-text">BASTRO KUTIR · CUSTOMER CARE</div>
-      </section>
-
       <!-- CONTACT INTRO -->
       <section class="contact-intro" id="contact-main">
         <div class="intro-left">
@@ -47,6 +54,7 @@
 
       <!-- CONTACT MAIN -->
       <section class="contact-main">
+
         <!-- LEFT INFORMATION -->
         <div class="contact-information">
           <div class="info-heading">
@@ -66,11 +74,13 @@
               <div class="info-icon">
                 <i class="bi bi-envelope"></i>
               </div>
+
               <div>
                 <span>EMAIL US</span>
                 <h4>support@bastrokutir.com</h4>
                 <small>Send us your questions anytime</small>
               </div>
+
               <i class="bi bi-arrow-up-right info-arrow"></i>
             </a>
 
@@ -78,11 +88,13 @@
               <div class="info-icon">
                 <i class="bi bi-geo-alt"></i>
               </div>
+
               <div>
                 <span>VISIT US</span>
                 <h4>Mirpur, Dhaka</h4>
                 <small>Bangladesh</small>
               </div>
+
               <i class="bi bi-arrow-up-right info-arrow"></i>
             </div>
 
@@ -90,27 +102,33 @@
               <div class="info-icon">
                 <i class="bi bi-clock"></i>
               </div>
+
               <div>
                 <span>BUSINESS HOURS</span>
                 <h4>Customer Support</h4>
                 <small>Contact us for assistance and availability</small>
               </div>
+
               <i class="bi bi-arrow-up-right info-arrow"></i>
             </div>
           </div>
 
           <div class="social-area">
             <span>FOLLOW OUR JOURNEY</span>
+
             <div class="social-links">
               <a href="#" aria-label="Facebook">
                 <i class="bi bi-facebook"></i>
               </a>
+
               <a href="#" aria-label="Instagram">
                 <i class="bi bi-instagram"></i>
               </a>
+
               <a href="#" aria-label="Pinterest">
                 <i class="bi bi-pinterest"></i>
               </a>
+
               <a href="#" aria-label="YouTube">
                 <i class="bi bi-youtube"></i>
               </a>
@@ -133,6 +151,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="firstName">YOUR NAME *</label>
+
                 <input
                   id="firstName"
                   v-model.trim="form.name"
@@ -145,6 +164,7 @@
 
               <div class="form-group">
                 <label for="email">EMAIL ADDRESS *</label>
+
                 <input
                   id="email"
                   v-model.trim="form.email"
@@ -159,6 +179,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="phone">PHONE NUMBER</label>
+
                 <input
                   id="phone"
                   v-model.trim="form.phone"
@@ -170,6 +191,7 @@
 
               <div class="form-group">
                 <label for="subject">SUBJECT *</label>
+
                 <select
                   id="subject"
                   v-model="form.subject"
@@ -188,6 +210,7 @@
 
             <div class="form-group message-group">
               <label for="message">YOUR MESSAGE *</label>
+
               <textarea
                 id="message"
                 v-model.trim="form.message"
@@ -236,7 +259,9 @@
 
         <div class="strip-content">
           <span class="section-eyebrow">YOUR STYLE MATTERS</span>
+
           <h2>Every Detail.<br /><em>Every Experience.</em></h2>
+
           <p>
             From discovering your favourite collection to
             receiving your order, we're here to make every
@@ -268,39 +293,117 @@
           ></iframe>
         </div>
       </section>
-
-      <!-- FINAL CTA -->
-      <section class="contact-cta">
-        <span>BASTRO KUTIR</span>
-        <h2>We're Just A Message Away.</h2>
-        <p>
-          Your satisfaction means everything to us.
-          Let's make your shopping experience wonderful.
-        </p>
-        <a href="mailto:support@bastrokutir.com" class="cta-button">
-          EMAIL US <i class="bi bi-envelope"></i>
-        </a>
-      </section>
     </main>
+
+    <!-- DYNAMIC FOOTER BANNER -->
+    <section
+      v-if="footerBanner"
+      class="contact-backend-banner contact-footer-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getImageUrl(footerBanner.image_url || footerBanner.image)}')`
+      }"
+    >
+      <div class="contact-banner-content">
+        <h2 v-if="footerBanner.title">
+          {{ footerBanner.title }}
+        </h2>
+
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
+        </p>
+
+        <a
+          v-if="footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="contact-banner-button"
+        >
+          {{ footerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
 
     <FooterView />
   </div>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
+import api, { getImageUrl } from '../services/api'
 
 const {
   cartCount,
   cartTotal
 } = useCart()
 
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+// =====================================
+// BANNERS
+// =====================================
+
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+function isBannerActive(banner) {
+  const status = banner?.status
+
+  return (
+    status === true ||
+    status === 1 ||
+    ['active', '1', 'true'].includes(
+      String(status).toLowerCase()
+    )
+  )
+}
+
+async function fetchPageBanners() {
+  try {
+    const response = await api.get('/public/banners', {
+      params: {
+        page: 'contact'
+      }
+    })
+
+    const result = response.data
+
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.data)
+        ? result.data
+        : Array.isArray(result?.banners)
+          ? result.banners
+          : []
+
+    headerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'header' &&
+      isBannerActive(banner)
+    ) || null
+
+    footerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'footer' &&
+      isBannerActive(banner)
+    ) || null
+
+    console.log('Contact page banners:', banners)
+
+  } catch (error) {
+    console.error(
+      'Contact banner loading error:',
+      error.response?.data || error.message
+    )
+
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
+
+// =====================================
+// CONTACT FORM
+// =====================================
 
 const form = reactive({
   name: '',
@@ -322,41 +425,19 @@ async function submitForm() {
   errorMessage.value = ''
 
   try {
-    const response = await fetch(`${API_BASE_URL}/contact-messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        name: form.name,
-        email: form.email,
-        phone: form.phone || null,
-        subject: form.subject,
-        message: form.message
-      })
+    const response = await api.post('/contact-messages', {
+      name: form.name,
+      email: form.email,
+      phone: form.phone || null,
+      subject: form.subject,
+      message: form.message
     })
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      if (response.status === 422 && data.errors) {
-        const firstError = Object.values(data.errors)[0]
-
-        throw new Error(
-          Array.isArray(firstError)
-            ? firstError[0]
-            : 'Please check your information.'
-        )
-      }
-
-      throw new Error(
-        data.message || 'Something went wrong. Please try again.'
-      )
-    }
+    const data = response.data
 
     successMessage.value =
-      data.message || 'Thank you! Your message has been sent successfully.'
+      data.message ||
+      'Thank you! Your message has been sent successfully.'
 
     form.name = ''
     form.email = ''
@@ -365,14 +446,41 @@ async function submitForm() {
     form.message = ''
 
   } catch (error) {
-    console.error('Contact form error:', error)
+    console.error(
+      'Contact form error:',
+      error.response?.data || error.message
+    )
 
-    errorMessage.value =
-      error.message || 'Unable to send your message. Please try again.'
+    const responseData = error.response?.data
+
+    if (
+      error.response?.status === 422 &&
+      responseData?.errors
+    ) {
+      const firstError = Object.values(responseData.errors)[0]
+
+      errorMessage.value = Array.isArray(firstError)
+        ? firstError[0]
+        : 'Please check your information.'
+
+    } else {
+      errorMessage.value =
+        responseData?.message ||
+        'Unable to send your message. Please try again.'
+    }
+
   } finally {
     submitting.value = false
   }
 }
+
+// =====================================
+// PAGE LOAD
+// =====================================
+
+onMounted(() => {
+  fetchPageBanners()
+})
 </script>
 
 <style scoped>
@@ -396,94 +504,65 @@ async function submitForm() {
   letter-spacing: 2.5px;
 }
 
-/* HERO */
+/* BACKEND BANNERS */
 
-.contact-hero {
-  position: relative;
-  min-height: 530px;
+.contact-backend-banner {
+  width: 100%;
+  min-height: 260px;
+  padding: 50px 25px;
   display: flex;
   align-items: center;
-  padding: 70px 10%;
-  background:
-    url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=90')
-    center 48% / cover no-repeat;
+  justify-content: center;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(35, 27, 22, .88),
-    rgba(35, 27, 22, .57),
-    rgba(35, 27, 22, .10)
-  );
+.contact-header-banner,
+.contact-footer-banner {
+  min-height: 260px;
 }
 
-.hero-content {
-  position: relative;
-  z-index: 1;
-  max-width: 620px;
+.contact-banner-content {
+  width: min(850px, 100%);
   color: #fff;
 }
 
-.hero-eyebrow {
-  color: #d8b987;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 3px;
-}
-
-.hero-content h1 {
+.contact-banner-content h2 {
   font-family: Georgia, serif;
-  font-size: clamp(45px, 6vw, 76px);
-  line-height: 1.1;
+  font-size: clamp(30px, 4vw, 48px);
   font-weight: 400;
-  margin: 23px 0;
+  line-height: 1.2;
+  margin: 0 0 15px;
+  color: #fff;
 }
 
-.hero-content h1 em,
-.intro-left h2 em,
-.strip-content h2 em {
-  color: #d6b17f;
-  font-weight: 400;
-}
-
-.hero-content p {
-  max-width: 460px;
-  color: #e6dfd8;
+.contact-banner-content p {
+  max-width: 650px;
+  margin: 0 auto 22px;
+  color: rgba(255,255,255,.9);
   font-size: 14px;
-  line-height: 1.9;
-  margin-bottom: 30px;
+  line-height: 1.8;
 }
 
-.hero-button {
+.contact-banner-button {
   display: inline-flex;
   align-items: center;
-  gap: 17px;
-  padding: 15px 26px;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 25px;
   background: #bd955e;
   color: #fff;
   text-decoration: none;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1px;
-  transition: .3s;
+  transition: .25s;
 }
 
-.hero-button:hover {
+.contact-banner-button:hover {
   background: #fff;
   color: #302923;
-}
-
-.hero-side-text {
-  position: absolute;
-  right: 35px;
-  bottom: 40px;
-  writing-mode: vertical-rl;
-  color: rgba(255,255,255,.8);
-  font-size: 9px;
-  letter-spacing: 3px;
 }
 
 /* INTRO */
@@ -901,58 +980,6 @@ async function submitForm() {
   border: 0;
 }
 
-/* CTA */
-
-.contact-cta {
-  padding: 85px 20px;
-  text-align: center;
-  color: #fff;
-  background:
-    linear-gradient(rgba(38,29,24,.86), rgba(38,29,24,.86)),
-    url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1800&q=85')
-    center / cover no-repeat;
-}
-
-.contact-cta > span {
-  color: #d6b17f;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 3px;
-}
-
-.contact-cta h2 {
-  font-family: Georgia, serif;
-  font-size: 43px;
-  font-weight: 400;
-  margin: 17px 0;
-}
-
-.contact-cta p {
-  color: #ded5cc;
-  font-size: 13px;
-  line-height: 1.9;
-  margin-bottom: 28px;
-}
-
-.cta-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 15px 27px;
-  background: #bd955e;
-  color: #fff;
-  text-decoration: none;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  transition: .3s;
-}
-
-.cta-button:hover {
-  background: #fff;
-  color: #302923;
-}
-
 /* RESPONSIVE */
 
 @media (max-width: 900px) {
@@ -978,24 +1005,17 @@ async function submitForm() {
 }
 
 @media (max-width: 650px) {
-  .contact-hero {
-    min-height: 460px;
-    padding: 55px 25px;
-    background-position: 60% center;
+  .contact-backend-banner {
+    min-height: 220px;
+    padding: 35px 18px;
   }
 
-  .hero-content h1 {
-    font-size: 47px;
+  .contact-banner-content h2 {
+    font-size: 30px;
   }
 
-  .hero-content p {
-    font-size: 12px;
-  }
-
-  .hero-side-text {
-    right: 12px;
-    bottom: 20px;
-    font-size: 8px;
+  .contact-banner-content p {
+    font-size: 13px;
   }
 
   .contact-intro {
@@ -1067,14 +1087,6 @@ async function submitForm() {
 
   .map-wrapper {
     height: 300px;
-  }
-
-  .contact-cta {
-    padding: 65px 20px;
-  }
-
-  .contact-cta h2 {
-    font-size: 34px;
   }
 }
 </style>

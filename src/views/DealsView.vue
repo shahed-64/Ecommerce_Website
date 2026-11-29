@@ -1,32 +1,40 @@
+
 <template>
   <div class="deals-page">
-    <HeaderView :cart-count="cartCount" :cart-total="cartTotal" />
+    <HeaderView
+      :cart-count="cartCount"
+      :cart-total="cartTotal"
+    />
+
+    <!-- DYNAMIC HEADER BANNER -->
+    <section
+      v-if="headerBanner"
+      class="deals-backend-banner deals-header-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getImageUrl(headerBanner.image_url || headerBanner.image)}')`
+      }"
+    >
+      <div class="deals-banner-content">
+        <h2 v-if="headerBanner.title">
+          {{ headerBanner.title }}
+        </h2>
+
+        <p v-if="headerBanner.description">
+          {{ headerBanner.description }}
+        </p>
+
+        <a
+          v-if="headerBanner.button_link"
+          :href="headerBanner.button_link"
+          class="deals-banner-button"
+        >
+          {{ headerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
 
     <main>
-      <!-- DEALS HERO -->
-      <section class="deals-hero">
-        <div class="hero-overlay"></div>
-
-        <div class="hero-content">
-          <span class="hero-label">EXCLUSIVE OFFERS</span>
-          <h1>Special Deals<br />Just For You</h1>
-          <p>
-            Discover beautiful collections at irresistible prices.
-            Your favourite styles, now at special discounts.
-          </p>
-
-          <RouterLink to="/shop" class="hero-btn">
-            EXPLORE DEALS <i class="bi bi-arrow-right"></i>
-          </RouterLink>
-
-          <div class="hero-discount" v-if="maxDiscount > 0">
-            <strong>UP TO</strong>
-            <span>{{ maxDiscount }}%</span>
-            <small>OFF</small>
-          </div>
-        </div>
-      </section>
-
       <!-- DEALS INTRO -->
       <section class="deals-intro">
         <span class="section-subtitle">DON'T MISS OUT</span>
@@ -34,16 +42,21 @@
         <p>
           Explore our handpicked fashion collection with amazing discounts.
         </p>
+
+        <div v-if="maxDiscount > 0" class="deals-max-discount">
+          <span>UP TO</span>
+          <strong>{{ maxDiscount }}% OFF</strong>
+        </div>
       </section>
 
       <!-- DISCOUNT PRODUCTS -->
       <section class="deals-products">
-
         <div class="section-heading">
           <div></div>
 
           <RouterLink to="/shop" class="view-all">
-            VIEW ALL PRODUCTS <i class="bi bi-arrow-right"></i>
+            VIEW ALL PRODUCTS
+            <i class="bi bi-arrow-right"></i>
           </RouterLink>
         </div>
 
@@ -52,14 +65,21 @@
           Loading deals...
         </div>
 
-        <div v-else-if="errorMessage" class="deals-message error-message">
+        <div
+          v-else-if="errorMessage"
+          class="deals-message error-message"
+        >
           {{ errorMessage }}
         </div>
 
-        <div v-else-if="dealProducts.length === 0" class="deals-message">
+        <div
+          v-else-if="dealProducts.length === 0"
+          class="deals-message"
+        >
           <i class="bi bi-tags"></i>
           <h3>No Special Deals Available</h3>
           <p>There are currently no products with discounts.</p>
+
           <RouterLink to="/shop" class="empty-shop-btn">
             EXPLORE ALL PRODUCTS
           </RouterLink>
@@ -78,6 +98,7 @@
                   :src="product.image"
                   :alt="product.name"
                 />
+
                 <div v-else class="no-product-image">
                   <i class="bi bi-image"></i>
                 </div>
@@ -105,7 +126,9 @@
             </div>
 
             <div class="product-info">
-              <span class="product-category">{{ product.category }}</span>
+              <span class="product-category">
+                {{ product.category }}
+              </span>
 
               <RouterLink
                 :to="`/product/${product.id}`"
@@ -121,9 +144,13 @@
                 <span v-if="product.selectedColor">
                   {{ product.selectedColor }}
                 </span>
-                <span v-if="product.selectedColor && product.selectedSize">
+
+                <span
+                  v-if="product.selectedColor && product.selectedSize"
+                >
                   |
                 </span>
+
                 <span v-if="product.selectedSize">
                   {{ product.selectedSize }}
                 </span>
@@ -133,6 +160,7 @@
                 <strong>
                   ৳{{ product.price.toLocaleString('en-US') }}
                 </strong>
+
                 <del>
                   ৳{{ product.oldPrice.toLocaleString('en-US') }}
                 </del>
@@ -145,25 +173,35 @@
           </div>
         </div>
       </section>
-
-      <!-- PROMO BANNER -->
-      <section class="promo-banner">
-        <div class="promo-image"></div>
-
-        <div class="promo-content">
-          <span>THE FESTIVE COLLECTION</span>
-          <h2>Make Every Occasion Special</h2>
-          <p>
-            Find timeless elegance and beautiful styles
-            for every memorable moment.
-          </p>
-
-          <RouterLink to="/shop" class="promo-btn">
-            SHOP COLLECTION <i class="bi bi-arrow-right"></i>
-          </RouterLink>
-        </div>
-      </section>
     </main>
+
+    <!-- DYNAMIC FOOTER BANNER -->
+    <section
+      v-if="footerBanner"
+      class="deals-backend-banner deals-footer-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getImageUrl(footerBanner.image_url || footerBanner.image)}')`
+      }"
+    >
+      <div class="deals-banner-content">
+        <h2 v-if="footerBanner.title">
+          {{ footerBanner.title }}
+        </h2>
+
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
+        </p>
+
+        <a
+          v-if="footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="deals-banner-button"
+        >
+          {{ footerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
 
     <FooterView />
 
@@ -178,12 +216,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 
 import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
+import api, { productAPI, getImageUrl } from '../services/api'
 
 const router = useRouter()
 
@@ -193,12 +232,73 @@ const {
   addToCart
 } = useCart()
 
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+// =====================================
+// BANNERS
+// =====================================
+
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+function isBannerActive(banner) {
+  const status = banner?.status
+
+  return (
+    status === true ||
+    status === 1 ||
+    ['active', '1', 'true'].includes(
+      String(status).toLowerCase()
+    )
+  )
+}
+
+async function fetchPageBanners() {
+  try {
+    const response = await api.get('/public/banners', {
+      params: {
+        page: 'deals'
+      }
+    })
+
+    const result = response.data
+
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result?.data)
+        ? result.data
+        : Array.isArray(result?.banners)
+          ? result.banners
+          : []
+
+    headerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'header' &&
+      isBannerActive(banner)
+    ) || null
+
+    footerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'footer' &&
+      isBannerActive(banner)
+    ) || null
+
+    console.log('Deals page banners:', banners)
+
+  } catch (error) {
+    console.error(
+      'Deals banner loading error:',
+      error.response?.data || error.message
+    )
+
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
+
+// =====================================
+// DEALS
+// =====================================
 
 const toastMessage = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
-
 const dealProducts = ref([])
 
 let toastTimer = null
@@ -211,22 +311,19 @@ const maxDiscount = computed(() => {
   )
 })
 
+// Extract product list from API response
 function extractList(response) {
   if (Array.isArray(response)) return response
-  if (Array.isArray(response?.data)) return response.data
-  if (Array.isArray(response?.data?.data)) return response.data.data
+
+  if (Array.isArray(response?.data)) {
+    return response.data
+  }
+
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data
+  }
+
   return []
-}
-
-function fixImageUrl(url) {
-  if (!url) return ''
-
-  return url.replace(
-    'http://localhost/',
-    'http://127.0.0.1:8000/',
-    'https://shop.shahedislam.xyz/',
-    'https://shop.shahedislam.xyz/api'
-  )
 }
 
 // Calculate discount and create a deal card
@@ -276,7 +373,7 @@ function createDealProduct(item, variant = null) {
     discountAmount,
     discountPercentage,
 
-    image: fixImageUrl(item.image_url),
+    image: getImageUrl(item.image_url || item.image),
 
     selectedColor: variant?.color || '',
     selectedSize: variant?.size || '',
@@ -290,17 +387,11 @@ async function fetchDeals() {
   errorMessage.value = ''
 
   try {
-    const productResponse = await fetch(
-      `${API_BASE_URL}/storefront/products?per_page=100`
-    )
+    const productResponse = await productAPI.getAll({
+      per_page: 100
+    })
 
-    if (!productResponse.ok) {
-      throw new Error('Unable to load deals. Please try again.')
-    }
-
-    const productData = await productResponse.json()
-
-    const products = extractList(productData)
+    const products = extractList(productResponse.data)
     const deals = []
 
     products.forEach(item => {
@@ -339,14 +430,25 @@ async function fetchDeals() {
     dealProducts.value = deals
 
   } catch (error) {
-    console.error('Deals loading error:', error)
-    errorMessage.value = error.message || 'Failed to load deals.'
+    console.error(
+      'Deals loading error:',
+      error.response?.data || error.message
+    )
+
+    errorMessage.value =
+      error.response?.data?.message ||
+      error.message ||
+      'Failed to load deals.'
+
   } finally {
     loading.value = false
   }
 }
 
-// Toast notification
+// =====================================
+// TOAST
+// =====================================
+
 function showToast(message) {
   toastMessage.value = message
 
@@ -357,7 +459,10 @@ function showToast(message) {
   }, 2500)
 }
 
-// Add the correct discounted variant to cart
+// =====================================
+// ADD TO CART
+// =====================================
+
 function addProduct(product) {
   addToCart(
     {
@@ -380,12 +485,25 @@ function addProduct(product) {
   showToast(`${product.name} added to cart!`)
 }
 
+// =====================================
+// NAVIGATION
+// =====================================
+
 function goToProduct(id) {
   router.push(`/product/${id}`)
 }
 
+// =====================================
+// PAGE LOAD
+// =====================================
+
 onMounted(() => {
+  fetchPageBanners()
   fetchDeals()
+})
+
+onUnmounted(() => {
+  clearTimeout(toastTimer)
 })
 </script>
 
@@ -402,112 +520,65 @@ onMounted(() => {
   color: #292522;
 }
 
-/* HERO */
+/* BACKEND BANNERS */
 
-.deals-hero {
-  min-height: 530px;
-  position: relative;
+.deals-backend-banner {
+  width: 100%;
+  min-height: 260px;
+  padding: 50px 25px;
   display: flex;
   align-items: center;
-  padding: 70px 9%;
-  background:
-    url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=90')
-    center 48% / cover no-repeat;
+  justify-content: center;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(30, 19, 17, .85),
-    rgba(30, 19, 17, .50),
-    rgba(30, 19, 17, .05)
-  );
+.deals-header-banner,
+.deals-footer-banner {
+  min-height: 260px;
 }
 
-.hero-content {
-  position: relative;
-  z-index: 1;
-  max-width: 650px;
+.deals-banner-content {
+  width: min(850px, 100%);
   color: #fff;
 }
 
-.hero-label,
-.section-subtitle {
-  display: inline-block;
-  color: #bd955e;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  margin-bottom: 16px;
-}
-
-.hero-content h1 {
+.deals-banner-content h2 {
   font-family: Georgia, serif;
-  font-size: clamp(42px, 5.5vw, 70px);
-  line-height: 1.12;
-  font-weight: 500;
-  margin: 0 0 20px;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0 0 15px;
+  color: #fff;
 }
 
-.hero-content p {
-  max-width: 490px;
-  color: #eee5df;
-  font-size: 15px;
-  line-height: 1.9;
-  margin-bottom: 30px;
+.deals-banner-content p {
+  max-width: 650px;
+  margin: 0 auto 22px;
+  color: rgba(255,255,255,.9);
+  font-size: 14px;
+  line-height: 1.8;
 }
 
-.hero-btn,
-.promo-btn {
+.deals-banner-button {
   display: inline-flex;
   align-items: center;
-  gap: 15px;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 25px;
   background: #bd955e;
   color: #fff;
   text-decoration: none;
-  padding: 15px 27px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1px;
-  transition: .3s;
+  transition: .25s;
 }
 
-.hero-btn:hover,
-.promo-btn:hover {
+.deals-banner-button:hover {
   background: #fff;
   color: #292522;
-}
-
-.hero-discount {
-  position: absolute;
-  left: min(690px, 75vw);
-  top: 50%;
-  transform: translateY(-50%);
-  width: 150px;
-  height: 150px;
-  border: 1px solid rgba(255,255,255,.7);
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(189,149,94,.9);
-  color: #fff;
-  text-align: center;
-}
-
-.hero-discount strong,
-.hero-discount small {
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.hero-discount span {
-  font-size: 43px;
-  font-weight: 700;
-  line-height: 1.1;
 }
 
 /* INTRO */
@@ -515,6 +586,15 @@ onMounted(() => {
 .deals-intro {
   text-align: center;
   padding: 75px 20px 35px;
+}
+
+.section-subtitle {
+  display: inline-block;
+  color: #bd955e;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
 }
 
 .deals-intro h2,
@@ -531,6 +611,22 @@ onMounted(() => {
   margin: 0;
 }
 
+.deals-max-discount {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 10px 20px;
+  background: #f8f3eb;
+  color: #8d6a40;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.deals-max-discount strong {
+  font-size: 18px;
+}
+
 /* PRODUCTS */
 
 .deals-products {
@@ -544,14 +640,6 @@ onMounted(() => {
   display: flex;
   align-items: end;
   justify-content: space-between;
-}
-
-.section-heading h2 {
-  margin: 0;
-}
-
-.section-heading .section-subtitle {
-  margin-bottom: 8px;
 }
 
 .view-all {
@@ -577,7 +665,7 @@ onMounted(() => {
 
 .product-image {
   position: relative;
-   height: 260px;
+  height: 260px;
   overflow: hidden;
   background: #f0ece7;
 }
@@ -668,7 +756,7 @@ onMounted(() => {
 }
 
 .product-info {
-  padding: 17px 15px 20px;
+  padding: 12px 15px 12px;
 }
 
 .product-category {
@@ -680,7 +768,7 @@ onMounted(() => {
 
 .product-name {
   display: block;
-  margin: 7px 0;
+  margin: 4px 0;
   color: #292522;
   font-family: Georgia, serif;
   font-size: 17px;
@@ -702,7 +790,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .product-price strong {
@@ -717,7 +805,7 @@ onMounted(() => {
 
 .you-save {
   display: inline-block;
-  margin-top: 7px;
+  margin-top: 4px;
   color: #45815a;
   font-size: 11px;
   font-weight: 600;
@@ -772,57 +860,6 @@ onMounted(() => {
   letter-spacing: 1px;
 }
 
-/* PROMO */
-
-.promo-banner {
-  min-height: 370px;
-  position: relative;
-  margin: 85px auto;
-  max-width: 1200px;
-  display: flex;
-  align-items: center;
-  background: #eee8df;
-  overflow: hidden;
-}
-
-.promo-image {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(30,23,19,.85), rgba(30,23,19,.25)),
-    url('https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1800&q=90')
-    center 40% / cover no-repeat;
-}
-
-.promo-content {
-  position: relative;
-  z-index: 1;
-  padding: 55px 8%;
-  max-width: 650px;
-  color: #fff;
-}
-
-.promo-content > span {
-  color: #d6b17f;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-}
-
-.promo-content h2 {
-  font-family: Georgia, serif;
-  font-size: 38px;
-  font-weight: 500;
-  margin: 15px 0;
-}
-
-.promo-content p {
-  color: #eee;
-  font-size: 14px;
-  line-height: 1.8;
-  margin-bottom: 25px;
-}
-
 /* TOAST */
 
 .deal-toast {
@@ -859,51 +896,20 @@ onMounted(() => {
   .product-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .hero-discount {
-    left: auto;
-    right: 7%;
-    width: 120px;
-    height: 120px;
-  }
-
-  .hero-discount span {
-    font-size: 35px;
-  }
 }
 
 @media (max-width: 600px) {
-  .deals-hero {
-    min-height: 480px;
-    padding: 55px 25px;
-    background-position: 60% center;
+  .deals-backend-banner {
+    min-height: 220px;
+    padding: 35px 18px;
   }
 
-  .hero-content h1 {
-    font-size: 43px;
+  .deals-banner-content h2 {
+    font-size: 30px;
   }
 
-  .hero-content p {
-    max-width: 310px;
+  .deals-banner-content p {
     font-size: 13px;
-  }
-
-  .hero-discount {
-    width: 85px;
-    height: 85px;
-    top: auto;
-    bottom: 25px;
-    right: 22px;
-    transform: none;
-  }
-
-  .hero-discount span {
-    font-size: 25px;
-  }
-
-  .hero-discount strong,
-  .hero-discount small {
-    font-size: 8px;
   }
 
   .deals-intro {
@@ -963,43 +969,11 @@ onMounted(() => {
     padding: 10px 5px;
   }
 
-  .promo-banner {
-    margin: 50px 12px;
-    min-height: 350px;
-  }
-
-  .promo-content {
-    padding: 35px 25px;
-  }
-
-  .promo-content h2 {
-    font-size: 30px;
-  }
-
-  .promo-content p {
-    font-size: 12px;
-  }
-
   .deal-toast {
     left: 15px;
     right: 15px;
     bottom: 15px;
     text-align: center;
   }
-}
-.product-info {
-  padding: 12px 15px 12px;
-}
-
-.product-name {
-  margin: 4px 0;
-}
-
-.product-price {
-  margin-top: 6px;
-}
-
-.you-save {
-  margin-top: 4px;
 }
 </style>

@@ -6,12 +6,30 @@
       :cart-total="cartTotal"
     />
 
-    <!-- SHOP HERO -->
-    <section class="shop-hero">
+    <!-- HEADER BANNER FROM BACKEND -->
+    <section
+      v-if="headerBanner"
+      class="shop-hero"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25, 20, 17, .72), rgba(25, 20, 17, .72)), url('${getBannerImage(headerBanner.image)}')`
+      }"
+    >
       <div class="shop-hero-content">
-        <span class="hero-tag">THE BASTRO KUTIR COLLECTION</span>
-        <h1>Discover Your <span>Style</span></h1>
-        <p>Explore timeless fashion, beautiful fabrics and everyday essentials.</p>
+        <h1>{{ headerBanner.title }}</h1>
+
+        <p v-if="headerBanner.description">
+          {{ headerBanner.description }}
+        </p>
+
+        <a
+          v-if="headerBanner.button_link"
+          :href="headerBanner.button_link"
+          class="banner-button"
+        >
+          {{ headerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+
         <div class="hero-breadcrumb">
           <RouterLink to="/">Home</RouterLink>
           <i class="bi bi-chevron-right"></i>
@@ -56,6 +74,16 @@
             <option value="name">Name: A to Z</option>
           </select>
         </div>
+      </div>
+
+      <!-- ACTIVE SEARCH -->
+      <div v-if="searchQuery.trim()" class="search-result-info">
+        Search results for:
+        <strong>"{{ searchQuery }}"</strong>
+        <button @click="clearSearch" aria-label="Clear search">
+          <i class="bi bi-x-circle"></i>
+          Clear Search
+        </button>
       </div>
 
       <!-- LOADING -->
@@ -129,10 +157,45 @@
       <div v-else class="empty-products">
         <i class="bi bi-search"></i>
         <h3>No products found</h3>
-        <p>Try another category or search term.</p>
+
+        <p v-if="searchQuery.trim()">
+          No products match "{{ searchQuery }}".
+          Try another search term.
+        </p>
+
+        <p v-else>
+          No products are available in this category.
+        </p>
+
         <button @click="resetFilters">View All Products</button>
       </div>
     </main>
+
+    <!-- FOOTER BANNER FROM BACKEND -->
+    <section
+      v-if="footerBanner"
+      class="shop-footer-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25, 20, 17, .72), rgba(25, 20, 17, .72)), url('${getBannerImage(footerBanner.image)}')`
+      }"
+    >
+      <div class="shop-footer-banner-content">
+        <h2>{{ footerBanner.title }}</h2>
+
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
+        </p>
+
+        <a
+          v-if="footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="banner-button"
+        >
+          {{ footerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
 
     <!-- ADD TO CART NOTIFICATION -->
     <Transition name="toast">
@@ -165,8 +228,7 @@ import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
 
-// LOCAL BACKEND API
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+import api, { getImageUrl } from '../services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -177,7 +239,64 @@ const {
   addToCart
 } = useCart()
 
+// ======================================
+// BANNERS
+// ======================================
+
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+function getBannerImage(image) {
+  return getImageUrl(image)
+}
+
+async function fetchBanners() {
+  try {
+    const response = await api.get('/public/banners', {
+      params: {
+        page: 'shop'
+      }
+    })
+
+    const result = response.data
+
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : Array.isArray(result.banners)
+          ? result.banners
+          : Array.isArray(result.data?.banners)
+            ? result.data.banners
+            : []
+
+    headerBanner.value =
+      banners.find(banner =>
+        String(banner.position).toLowerCase() === 'header' &&
+        String(banner.status).toLowerCase() === 'active'
+      ) || null
+
+    footerBanner.value =
+      banners.find(banner =>
+        String(banner.position).toLowerCase() === 'footer' &&
+        String(banner.status).toLowerCase() === 'active'
+      ) || null
+
+  } catch (error) {
+    console.error(
+      'Banner API Error:',
+      error.response?.data || error.message
+    )
+
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
+
+// ======================================
 // CATEGORIES
+// ======================================
+
 const categories = ref(['All'])
 const categoryItems = ref([])
 
@@ -187,80 +306,69 @@ const selectedCategory = ref(
     : 'All'
 )
 
-// PRODUCTS
-const products = ref([])
-const totalProducts = ref(0)
-
-const isLoading = ref(false)
-const apiError = ref('')
-
-// FILTERS
-const sortBy = ref('default')
-const searchQuery = ref('')
-
-// TOAST
-const showToast = ref(false)
-const toastMessage = ref('')
-let toastTimer = null
-
-// LOAD CATEGORIES FROM BACKEND
 async function fetchCategories() {
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/categories`
-    )
+    const response = await api.get('/storefront/categories')
 
-    if (!response.ok) {
-      throw new Error('Failed to load categories.')
-    }
+    const result = response.data
 
-    const result = await response.json()
+    const rows = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : []
 
-    categoryItems.value = result.data || []
+    categoryItems.value = rows
 
     categories.value = [
       'All',
       ...categoryItems.value.map(category => category.name)
     ]
 
-    // Keep URL category if it exists in backend
     if (!categories.value.includes(selectedCategory.value)) {
       selectedCategory.value = 'All'
     }
 
   } catch (error) {
-    console.error('Category API Error:', error)
+    console.error(
+      'Category API Error:',
+      error.response?.data || error.message
+    )
+
     categories.value = ['All']
+    categoryItems.value = []
   }
 }
 
-// LOAD PRODUCTS FROM BACKEND
+// ======================================
+// PRODUCTS AND FILTERS
+// ======================================
+
+const products = ref([])
+const totalProducts = ref(0)
+
+const isLoading = ref(false)
+const apiError = ref('')
+
+const sortBy = ref('default')
+
+// Read search keyword from URL
+const searchQuery = ref(
+  typeof route.query.search === 'string'
+    ? route.query.search
+    : ''
+)
+
+// Prevent older API requests from overwriting newer results
+let productRequestId = 0
+
 async function fetchProducts() {
+  const requestId = ++productRequestId
+
   isLoading.value = true
   apiError.value = ''
 
   try {
-    const params = new URLSearchParams()
-
-    params.append('per_page', '100')
-
-    // Category Filter
-    if (selectedCategory.value !== 'All') {
-      const selected = categoryItems.value.find(
-        category => category.name === selectedCategory.value
-      )
-
-      if (selected) {
-        params.append('category_id', selected.id)
-      }
-    }
-
-    // Search
-    if (searchQuery.value.trim()) {
-      params.append('search', searchQuery.value.trim())
-    }
-
-    // Sorting
     const sortMap = {
       default: 'latest',
       low: 'price_low',
@@ -268,23 +376,54 @@ async function fetchProducts() {
       name: 'name'
     }
 
-    params.append(
-      'sort',
-      sortMap[sortBy.value] || 'latest'
-    )
-
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/products?${params.toString()}`
-    )
-
-    if (!response.ok) {
-      throw new Error('Unable to retrieve products from the server.')
+    const params = {
+      per_page: 100,
+      sort: sortMap[sortBy.value] || 'latest'
     }
 
-    const result = await response.json()
+    // Category filter
+    if (selectedCategory.value !== 'All') {
+      const selected = categoryItems.value.find(
+        category => category.name === selectedCategory.value
+      )
 
-    // Convert backend products to frontend cart/card format
-    products.value = (result.data || []).map(product => ({
+      if (selected) {
+        params.category_id = selected.id
+      }
+    }
+
+    // Search filter
+    const keyword = searchQuery.value.trim()
+
+    if (keyword) {
+      params.search = keyword
+    }
+
+    console.log('Product API Request:', params)
+
+    const response = await api.get(
+      '/storefront/products',
+      { params }
+    )
+
+    // Ignore older request
+    if (requestId !== productRequestId) return
+
+    const result = response.data
+
+    console.log('Shop Products API Response:', result)
+
+    // Laravel pagination response
+    const productData = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : Array.isArray(result.data?.data)
+          ? result.data.data
+          : []
+
+    // Always replace old products with current API results
+    products.value = productData.map(product => ({
       id: product.id,
       name: product.name,
 
@@ -292,44 +431,75 @@ async function fetchProducts() {
 
       price: Number(product.sale_price) || 0,
 
-      image: product.image_url
-      ? product.image_url.replace('https://shop.shahedislam.xyz/', 'https://shop.shahedislam.xyz/api')
-      : '',
+      image: getImageUrl(
+        product.image_url || product.image
+      ),
 
       is_available: product.is_available,
 
-      // Preserve the API response for future product details
       backendData: product
     }))
 
-    totalProducts.value = result.total || 0
+    totalProducts.value =
+      result.total ??
+      result.data?.total ??
+      products.value.length
 
   } catch (error) {
-    console.error('Product API Error:', error)
+    if (requestId !== productRequestId) return
 
-    apiError.value = error.message
+    console.error(
+      'Product API Error:',
+      error.response?.data || error.message
+    )
+
+    apiError.value =
+      error.response?.data?.message ||
+      error.message ||
+      'Unable to retrieve products from the server.'
+
     products.value = []
     totalProducts.value = 0
 
   } finally {
-    isLoading.value = false
+    if (requestId === productRequestId) {
+      isLoading.value = false
+    }
   }
 }
 
+// ======================================
 // FILTERED PRODUCTS
-const filteredProducts = computed(() => products.value)
+// ======================================
 
+const filteredProducts = computed(() => {
+  return products.value
+})
+
+// ======================================
 // CATEGORY FILTER
+// ======================================
+
 function selectCategory(category) {
   selectedCategory.value = category
 
   router.replace({
     path: '/shop',
-    query: category === 'All' ? {} : { category }
+    query: {
+      ...(searchQuery.value.trim()
+        ? { search: searchQuery.value.trim() }
+        : {}),
+      ...(category !== 'All'
+        ? { category }
+        : {})
+    }
   })
 }
 
+// ======================================
 // URL CATEGORY SYNC
+// ======================================
+
 watch(
   () => route.query.category,
   newCategory => {
@@ -345,7 +515,22 @@ watch(
   }
 )
 
-// FETCH PRODUCTS WHEN FILTER CHANGES
+// ======================================
+// URL SEARCH SYNC
+// ======================================
+
+watch(
+  () => route.query.search,
+  (newSearch) => {
+    searchQuery.value = newSearch || ''
+    fetchProducts()
+  },
+  { immediate: false }
+)
+// ======================================
+// FETCH WHEN FILTERS CHANGE
+// ======================================
+
 watch(
   [selectedCategory, searchQuery, sortBy],
   () => {
@@ -353,7 +538,14 @@ watch(
   }
 )
 
-// ADD TO CART
+// ======================================
+// CART
+// ======================================
+
+const showToast = ref(false)
+const toastMessage = ref('')
+let toastTimer = null
+
 function addProduct(product) {
   addToCart(product, 1)
 
@@ -367,21 +559,39 @@ function addProduct(product) {
   }, 2500)
 }
 
-// SEARCH
-function handleProductSearch(event) {
-  searchQuery.value = event.detail || ''
+// ======================================
+// SEARCH EVENT
+// ======================================
 
+function handleProductSearch(event) {
+  const keyword = event.detail || ''
+
+  searchQuery.value = keyword
   selectedCategory.value = 'All'
 
-  if (route.query.category) {
-    router.replace({
-      path: '/shop',
-      query: {}
-    })
-  }
+  router.replace({
+    path: '/shop',
+    query: keyword.trim()
+      ? { search: keyword.trim() }
+      : {}
+  })
 }
 
+function clearSearch() {
+  searchQuery.value = ''
+
+  router.replace({
+    path: '/shop',
+    query: selectedCategory.value !== 'All'
+      ? { category: selectedCategory.value }
+      : {}
+  })
+}
+
+// ======================================
 // RESET FILTERS
+// ======================================
+
 function resetFilters() {
   selectedCategory.value = 'All'
   searchQuery.value = ''
@@ -393,14 +603,24 @@ function resetFilters() {
   })
 }
 
+// ======================================
 // IMAGE ERROR
+// ======================================
+
 function handleImageError(event) {
+  console.error('Product image failed:', event.target.src)
   event.target.style.display = 'none'
 }
 
+// ======================================
 // LIFECYCLE
+// ======================================
+
 onMounted(async () => {
+  await fetchBanners()
   await fetchCategories()
+
+  // Fetch products once after initial filters are ready
   await fetchProducts()
 
   window.addEventListener(
@@ -415,6 +635,9 @@ onUnmounted(() => {
     handleProductSearch
   )
 
+  // Invalidate pending request
+  productRequestId++
+
   clearTimeout(toastTimer)
 })
 </script>
@@ -427,49 +650,57 @@ onUnmounted(() => {
   overflow-x: hidden;
 }
 
-/* HERO */
+/* HERO BANNER */
 .shop-hero {
-  min-height: 300px;
+  min-height: 310px;
   display: flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   text-align: center;
   padding: 55px 20px;
   color: #fff;
-  background:
-    linear-gradient(rgba(24, 19, 17, .72), rgba(24, 19, 17, .72)),
-    url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=85')
-    center 45% / cover no-repeat;
+  background-position: center 45%;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .shop-hero-content {
   max-width: 700px;
 }
 
-.hero-tag,
-.section-eyebrow {
-  color: #c9a46a;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 3px;
-}
-
 .shop-hero h1 {
   font-family: Georgia, serif;
-  font-size: clamp(38px, 6vw, 62px);
+  font-size: clamp(40px, 6vw, 64px);
   font-weight: 500;
   margin: 15px 0;
-}
-
-.shop-hero h1 span {
-  color: #d7b47b;
-  font-style: italic;
+  color: #fff;
 }
 
 .shop-hero p {
   color: #eee;
   font-size: 15px;
-  margin-bottom: 22px;
+  line-height: 1.7;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.banner-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 13px 25px;
+  background: #d7b47b;
+  color: #211c18;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: .3s;
+}
+
+.banner-button:hover {
+  background: #fff;
+  color: #29231f;
 }
 
 .hero-breadcrumb {
@@ -477,6 +708,7 @@ onUnmounted(() => {
   justify-content: center;
   align-items: center;
   gap: 12px;
+  margin-top: 22px;
   font-size: 13px;
   color: #d7b47b;
 }
@@ -574,6 +806,33 @@ onUnmounted(() => {
   color: #555;
   font-size: 13px;
   cursor: pointer;
+}
+
+/* SEARCH INFO */
+.search-result-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 22px;
+  color: #777;
+  font-size: 14px;
+}
+
+.search-result-info strong {
+  color: #29231f;
+}
+
+.search-result-info button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  border: 0;
+  background: transparent;
+  color: #a27b45;
+  cursor: pointer;
+  font-size: 13px;
 }
 
 /* LOADING */
@@ -751,6 +1010,39 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
+/* FOOTER BANNER */
+.shop-footer-banner {
+  min-height: 270px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 50px 20px;
+  color: #fff;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.shop-footer-banner-content {
+  max-width: 750px;
+}
+
+.shop-footer-banner h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 500;
+  color: #fff;
+  margin: 0 0 15px;
+}
+
+.shop-footer-banner p {
+  color: #eee;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0;
+}
+
 /* TOAST */
 .shop-toast {
   position: fixed;
@@ -838,6 +1130,24 @@ onUnmounted(() => {
   .quick-view {
     opacity: 1;
     transform: none;
+  }
+
+  .shop-hero {
+    min-height: 260px;
+    padding: 40px 18px;
+  }
+
+  .shop-hero h1 {
+    font-size: 36px;
+  }
+
+  .shop-footer-banner {
+    min-height: 230px;
+    padding: 40px 18px;
+  }
+
+  .shop-footer-banner h2 {
+    font-size: 30px;
   }
 }
 

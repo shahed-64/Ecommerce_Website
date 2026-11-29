@@ -6,6 +6,32 @@
       :cart-total="cartTotal"
     />
 
+    <!-- HEADER BANNER FROM BACKEND -->
+    <section
+      v-if="headerBanner"
+      class="details-header-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getBannerImage(headerBanner.image_url || headerBanner.image)}')`
+      }"
+    >
+      <div class="details-banner-content">
+        <h1>{{ headerBanner.title }}</h1>
+
+        <p v-if="headerBanner.description">
+          {{ headerBanner.description }}
+        </p>
+
+        <a
+          v-if="headerBanner.button_link"
+          :href="headerBanner.button_link"
+          class="details-banner-button"
+        >
+          {{ headerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
+
     <!-- BREADCRUMB -->
     <div class="breadcrumb-section">
       <div class="details-container breadcrumb">
@@ -390,6 +416,32 @@
       </template>
     </main>
 
+    <!-- FOOTER BANNER FROM BACKEND -->
+    <section
+      v-if="footerBanner"
+      class="details-footer-banner"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25,20,17,.65), rgba(25,20,17,.65)), url('${getBannerImage(footerBanner.image_url || footerBanner.image)}')`
+      }"
+    >
+      <div class="details-banner-content">
+        <h2>{{ footerBanner.title }}</h2>
+
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
+        </p>
+
+        <a
+          v-if="footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="details-banner-button"
+        >
+          {{ footerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </section>
+
     <!-- IMAGE MODAL -->
     <Transition name="modal">
       <div
@@ -430,15 +482,68 @@ import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
 
+import api, { getImageUrl, productAPI } from '../services/api'
+
 const route = useRoute()
 const router = useRouter()
 
 const { cartCount, cartTotal, addToCart } = useCart()
 
-// Local Laravel API
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+// ======================================
+// BANNER STATE
+// ======================================
 
-// Product state
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+// Banner image URL
+function getBannerImage(image) {
+  return getImageUrl(image)
+}
+
+// Load Product Details page banners
+async function fetchPageBanners() {
+  try {
+    const response = await api.get('/public/banners', {
+      params: {
+        page: 'product-details'
+      }
+    })
+
+    const result = response.data
+
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : Array.isArray(result.banners)
+          ? result.banners
+          : []
+
+    headerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'header' &&
+      String(banner.status).toLowerCase() === 'active'
+    ) || null
+
+    footerBanner.value = banners.find(banner =>
+      String(banner.position).toLowerCase() === 'footer' &&
+      String(banner.status).toLowerCase() === 'active'
+    ) || null
+
+    console.log('Product Details Banners:', banners)
+
+  } catch (err) {
+    console.error('Product Banner Error:', err)
+
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
+
+// ======================================
+// PRODUCT STATE
+// ======================================
+
 const product = ref({
   id: null,
   name: '',
@@ -465,6 +570,10 @@ const showImageModal = ref(false)
 const showToast = ref(false)
 const toastMessage = ref('')
 const zoomStyle = ref({})
+
+// ======================================
+// VARIANTS
+// ======================================
 
 // Available variants
 const variants = computed(() => {
@@ -596,19 +705,15 @@ function selectSize(size) {
   }
 }
 
-// Normalize image URL
-function normalizeImageUrl(url) {
-  if (!url) return ''
-
-  return url.replace(
-    /^http:\/\/localhost\//,
-    'https://shop.shahedislam.xyz/api'
-  )
-}
+// ======================================
+// PRODUCT IMAGE AND DATA
+// ======================================
 
 // Map backend product data
 function formatProduct(data) {
-  const image = normalizeImageUrl(data.image_url)
+  const image = getImageUrl(
+    data.image_url || data.image
+  )
 
   return {
     id: data.id,
@@ -629,7 +734,10 @@ function formatProduct(data) {
   }
 }
 
-// Load product details
+// ======================================
+// LOAD PRODUCT DETAILS
+// ======================================
+
 async function fetchProduct() {
   loading.value = true
   error.value = ''
@@ -641,19 +749,10 @@ async function fetchProduct() {
       throw new Error('Invalid product ID.')
     }
 
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/products/${id}`
-    )
+    // Product API from api.js
+    const response = await productAPI.getById(id)
 
-    if (!response.ok) {
-      throw new Error(
-        response.status === 404
-          ? 'Product not found.'
-          : 'Unable to load product details.'
-      )
-    }
-
-    const result = await response.json()
+    const result = response.data
 
     // Supports both direct product and data-wrapped response
     const data = result.data || result
@@ -676,26 +775,42 @@ async function fetchProduct() {
     showImageModal.value = false
 
     await fetchRelatedProducts()
+
   } catch (err) {
     console.error('Product Details Error:', err)
-    error.value = err.message || 'Something went wrong.'
+
+    error.value =
+      err.response?.status === 404
+        ? 'Product not found.'
+        : err.message || 'Unable to load product details.'
+
   } finally {
     loading.value = false
   }
 }
 
-// Load related products
+// ======================================
+// LOAD RELATED PRODUCTS
+// ======================================
+
 async function fetchRelatedProducts() {
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/products?per_page=100`
-    )
+    // Product API from api.js
+    const response = await productAPI.getAll({
+      per_page: 100
+    })
 
-    if (!response.ok) return
+    const result = response.data
 
-    const result = await response.json()
-
-    const productList = result.data?.data || result.data || []
+    const productList = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data?.data)
+        ? result.data.data
+        : Array.isArray(result.data)
+          ? result.data
+          : Array.isArray(result.products)
+            ? result.products
+            : []
 
     relatedProducts.value = productList
       .filter(item => Number(item.id) !== Number(product.value.id))
@@ -705,15 +820,25 @@ async function fetchRelatedProducts() {
         name: item.name,
         category: item.category?.name || 'General',
         price: Number(item.sale_price) || 0,
-        image: normalizeImageUrl(item.image_url)
+        image: getImageUrl(item.image_url || item.image)
       }))
+
   } catch (err) {
     console.error('Related Products Error:', err)
     relatedProducts.value = []
   }
 }
 
-// Route change
+// ======================================
+// LOAD PAGE BANNERS
+// ======================================
+
+fetchPageBanners()
+
+// ======================================
+// ROUTE CHANGE
+// ======================================
+
 watch(
   () => route.params.id,
   () => {
@@ -722,7 +847,10 @@ watch(
   { immediate: true }
 )
 
-// Image zoom
+// ======================================
+// IMAGE ZOOM
+// ======================================
+
 function zoomImage(event) {
   const rect = event.currentTarget.getBoundingClientRect()
 
@@ -742,7 +870,10 @@ function resetZoom() {
   }
 }
 
-// Toast notification
+// ======================================
+// TOAST NOTIFICATION
+// ======================================
+
 let toastTimer
 
 function notify(message) {
@@ -756,7 +887,10 @@ function notify(message) {
   }, 2500)
 }
 
-// Add to cart
+// ======================================
+// ADD TO CART
+// ======================================
+
 function handleAddToCart() {
   if (!canPurchase.value) {
     notify('Please select an available product option.')
@@ -781,7 +915,10 @@ function handleAddToCart() {
   notify(`${product.value.name} added to cart!`)
 }
 
-// Buy Now
+// ======================================
+// BUY NOW
+// ======================================
+
 function handleBuyNow() {
   if (!canPurchase.value) {
     notify('Please select an available product option.')
@@ -800,6 +937,76 @@ function handleBuyNow() {
   background: #fff;
   color: #29231f;
   overflow-x: hidden;
+}
+
+/* PAGE HEADER BANNER */
+.details-header-banner {
+  width: 100%;
+  min-height: 300px;
+  padding: 55px 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.details-banner-content {
+  width: min(850px, 100%);
+  color: #fff;
+}
+
+.details-banner-content h1,
+.details-banner-content h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 500;
+  margin: 0 0 15px;
+  color: #fff;
+}
+
+.details-banner-content p {
+  font-size: 15px;
+  line-height: 1.8;
+  margin: 0 auto 22px;
+  max-width: 650px;
+  color: rgba(255,255,255,.9);
+}
+
+.details-banner-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 25px;
+  background: #a27b45;
+  color: #fff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  transition: .25s;
+}
+
+.details-banner-button:hover {
+  background: #fff;
+  color: #29231f;
+}
+
+/* FOOTER BANNER */
+.details-footer-banner {
+  width: 100%;
+  min-height: 270px;
+  padding: 50px 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  margin-top: 20px;
 }
 
 .details-container {
@@ -1005,6 +1212,10 @@ function handleBuyNow() {
   margin-bottom: 28px;
 }
 
+.stock-status.out-of-stock {
+  color: #a33c32;
+}
+
 .option-group {
   padding: 20px 0;
   border-top: 1px solid #eee;
@@ -1063,6 +1274,18 @@ function handleBuyNow() {
   border-color: #29231f;
   background: #29231f;
   color: #fff;
+}
+
+.size-options button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.variant-warning {
+  color: #a33c32;
+  font-size: 12px;
+  margin: 10px 0;
 }
 
 .purchase-row {
@@ -1135,6 +1358,12 @@ function handleBuyNow() {
 
 .buy-now i {
   margin-left: 8px;
+}
+
+.add-to-cart:disabled,
+.buy-now:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .product-assurances {
@@ -1393,6 +1622,20 @@ function handleBuyNow() {
   opacity: 0;
 }
 
+/* LOADING AND ERROR */
+.product-loading,
+.product-error {
+  padding: 80px 20px;
+  text-align: center;
+  color: #777;
+}
+
+.product-error a {
+  display: block;
+  margin-top: 15px;
+  color: #a27b45;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1000px) {
   .product-main {
@@ -1411,6 +1654,25 @@ function handleBuyNow() {
 @media (max-width: 700px) {
   .details-container {
     width: calc(100% - 30px);
+  }
+
+  .details-header-banner {
+    min-height: 230px;
+    padding: 40px 18px;
+  }
+
+  .details-footer-banner {
+    min-height: 220px;
+    padding: 35px 18px;
+  }
+
+  .details-banner-content h1,
+  .details-banner-content h2 {
+    font-size: 30px;
+  }
+
+  .details-banner-content p {
+    font-size: 13px;
   }
 
   .product-main {

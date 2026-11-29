@@ -6,12 +6,29 @@
       :cart-total="cartTotal"
     />
 
-    <!-- HERO BANNER -->
-    <section class="category-hero">
+    <!-- HEADER BANNER FROM BACKEND -->
+    <section
+      v-if="headerBanner"
+      class="category-hero"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(25, 20, 17, .72), rgba(25, 20, 17, .72)), url('${getBannerImage(headerBanner.image)}')`
+      }"
+    >
       <div class="hero-content">
-        <span>EXPLORE OUR COLLECTION</span>
-        <h1>Find Your <em>Style</em></h1>
-        <p>Discover beautiful collections for every style and occasion.</p>
+        <h1>{{ headerBanner.title }}</h1>
+
+        <p v-if="headerBanner.description">
+          {{ headerBanner.description }}
+        </p>
+
+        <a
+          v-if="headerBanner.button_link"
+          :href="headerBanner.button_link"
+          class="banner-button"
+        >
+          {{ headerBanner.button_text || 'Explore Now' }}
+          <i class="bi bi-arrow-right"></i>
+        </a>
 
         <div class="breadcrumb">
           <RouterLink to="/">Home</RouterLink>
@@ -108,17 +125,29 @@
       </div>
     </section>
 
-    <!-- BOTTOM PROMO -->
-    <section class="category-promo">
+    <!-- FOOTER BANNER FROM BACKEND -->
+    <section
+      v-if="footerBanner"
+      class="category-promo"
+      :style="{
+        backgroundImage: `linear-gradient(rgba(28, 22, 18, .78), rgba(28, 22, 18, .78)), url('${getBannerImage(footerBanner.image)}')`
+      }"
+    >
       <div>
-        <span>YOUR STYLE, YOUR STORY</span>
-        <h2>Discover Something Beautiful</h2>
-        <p>Find your favourite pieces from our latest collections.</p>
+        <h2>{{ footerBanner.title }}</h2>
 
-        <RouterLink to="/shop" class="promo-btn">
-          Shop Now
+        <p v-if="footerBanner.description">
+          {{ footerBanner.description }}
+        </p>
+
+        <a
+          v-if="footerBanner.button_link"
+          :href="footerBanner.button_link"
+          class="promo-btn"
+        >
+          {{ footerBanner.button_text || 'Shop Now' }}
           <i class="bi bi-arrow-right"></i>
-        </RouterLink>
+        </a>
       </div>
     </section>
 
@@ -138,12 +167,85 @@ const {
   cartTotal
 } = useCart()
 
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+const API_BASE_URL = 'http://127.0.0.1:8000/api'
+const STORAGE_BASE_URL = 'http://127.0.0.1:8000/storage/'
 
 const categories = ref([])
 const loading = ref(false)
 const error = ref('')
 
+// BACKEND BANNERS
+const headerBanner = ref(null)
+const footerBanner = ref(null)
+
+// GET BANNER IMAGE URL
+function getBannerImage(image) {
+  if (!image) return ''
+
+  if (
+    image.startsWith('http://') ||
+    image.startsWith('https://')
+  ) {
+    return image
+  }
+
+  return STORAGE_BASE_URL + image.replace(/^\/+/, '')
+}
+
+// LOAD BANNERS FROM BACKEND
+// LOAD BANNERS FROM LOCAL BACKEND
+async function fetchBanners() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/public/banners`, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json'
+      },
+      cache: 'no-store'
+    })
+
+    if (!response.ok) {
+      throw new Error(`Banner API Error: ${response.status}`)
+    }
+
+    const result = await response.json()
+
+    console.log('Banner API Full Response:', result)
+
+    // Support different Laravel response structures
+    const banners = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : Array.isArray(result.banners)
+          ? result.banners
+          : Array.isArray(result.data?.banners)
+            ? result.data.banners
+            : []
+
+    console.log('All Banners:', banners)
+
+    headerBanner.value =
+      banners.find(banner =>
+        String(banner.position).toLowerCase() === 'header' &&
+        String(banner.status).toLowerCase() === 'active'
+      ) || null
+
+    footerBanner.value =
+      banners.find(banner =>
+        String(banner.position).toLowerCase() === 'footer' &&
+        String(banner.status).toLowerCase() === 'active'
+      ) || null
+
+    console.log('Header Banner:', headerBanner.value)
+    console.log('Footer Banner:', footerBanner.value)
+
+  } catch (err) {
+    console.error('Banner Loading Error:', err)
+    headerBanner.value = null
+    footerBanner.value = null
+  }
+}
 // LOAD CATEGORIES FROM BACKEND
 async function fetchCategories() {
   loading.value = true
@@ -151,7 +253,12 @@ async function fetchCategories() {
 
   try {
     const response = await fetch(
-      `${API_BASE_URL}/storefront/categories`
+      `${API_BASE_URL}/storefront/categories`,
+      {
+        headers: {
+          Accept: 'application/json'
+        }
+      }
     )
 
     if (!response.ok) {
@@ -160,7 +267,13 @@ async function fetchCategories() {
 
     const result = await response.json()
 
-    categories.value = (result.data || []).map(category => {
+    const categoryData = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : []
+
+    categories.value = categoryData.map(category => {
       const name = category.name || 'General'
 
       return {
@@ -183,6 +296,7 @@ async function fetchCategories() {
 
 onMounted(() => {
   fetchCategories()
+  fetchBanners()
 })
 </script>
 
@@ -203,17 +317,9 @@ onMounted(() => {
   text-align: center;
   padding: 55px 20px;
   color: #fff;
-  background:
-    linear-gradient(rgba(25, 20, 17, .72), rgba(25, 20, 17, .72)),
-    url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=85')
-    center 45% / cover no-repeat;
-}
-
-.hero-content > span {
-  color: #d7b47b;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 3px;
+  background-position: center 45%;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .category-hero h1 {
@@ -221,15 +327,34 @@ onMounted(() => {
   font-size: clamp(40px, 6vw, 64px);
   font-weight: 500;
   margin: 15px 0;
-}
-
-.category-hero h1 em {
-  color: #d7b47b;
+  color: #fff;
 }
 
 .category-hero p {
   color: #eee;
   font-size: 15px;
+  line-height: 1.7;
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.banner-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 13px 25px;
+  background: #d7b47b;
+  color: #211c18;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: .3s;
+}
+
+.banner-button:hover {
+  background: #fff;
+  color: #29231f;
 }
 
 .breadcrumb {
@@ -539,7 +664,7 @@ onMounted(() => {
   cursor: pointer;
 }
 
-/* BOTTOM PROMO */
+/* FOOTER BANNER */
 .category-promo {
   min-height: 330px;
   display: flex;
@@ -547,17 +672,9 @@ onMounted(() => {
   align-items: center;
   text-align: center;
   padding: 50px 20px;
-  background:
-    linear-gradient(rgba(28, 22, 18, .78), rgba(28, 22, 18, .78)),
-    url('https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1800&q=85')
-    center / cover no-repeat;
-}
-
-.category-promo > div > span {
-  color: #d7b47b;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 3px;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .category-promo h2 {
@@ -570,6 +687,7 @@ onMounted(() => {
 .category-promo p {
   color: #ddd;
   font-size: 14px;
+  line-height: 1.8;
   margin-bottom: 25px;
 }
 
@@ -668,6 +786,20 @@ onMounted(() => {
 
   .category-explore {
     font-size: 11px;
+  }
+
+  .category-hero {
+    min-height: 260px;
+    padding: 40px 18px;
+  }
+
+  .category-hero h1 {
+    font-size: 36px;
+  }
+
+  .category-promo {
+    min-height: 260px;
+    padding: 40px 18px;
   }
 }
 

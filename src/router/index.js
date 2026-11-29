@@ -51,7 +51,8 @@ const routes = [
     path: '/order-success',
     name: 'OrderSuccess',
     component: () => import('../views/OrderSuccessView.vue')
-  }
+  },
+  
 ]
 
 const router = createRouter({

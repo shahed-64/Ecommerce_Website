@@ -247,13 +247,15 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { RouterLink } from 'vue-router'
+
+// CENTRAL API
+import { productAPI, getImageUrl } from '../services/api'
 
 const emit = defineEmits([
   'add-to-cart',
   'wishlist'
 ])
-
-const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
 
 const fallbackImage = 'https://placehold.co/600x800?text=Product'
 
@@ -268,23 +270,29 @@ const cartMessage = ref('')
 
 let messageTimer = null
 
-// LOAD PRODUCTS FROM BACKEND
+// ======================================
+// LOAD PRODUCTS FROM CENTRAL API
+// ======================================
+
 async function fetchProducts() {
   loading.value = true
   error.value = ''
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/products?per_page=8&sort=latest`
-    )
+    const response = await productAPI.getAll({
+      per_page: 8,
+      sort: 'latest'
+    })
 
-    if (!response.ok) {
-      throw new Error('Failed to load products')
-    }
+    const result = response.data
 
-    const result = await response.json()
+    const productData = Array.isArray(result)
+      ? result
+      : Array.isArray(result.data)
+        ? result.data
+        : []
 
-    products.value = (result.data || []).map(product => {
+    products.value = productData.map(product => {
       const price = Number(product.sale_price) || 0
       const regularPrice = Number(product.regular_price) || 0
 
@@ -301,12 +309,7 @@ async function fetchProducts() {
           ? Math.round(((regularPrice - price) / regularPrice) * 100)
           : 0,
         reviews: Number(product.reviews_count) || 0,
-        image: product.image_url
-          ? product.image_url.replace(
-              'http://localhost/',
-              'http://127.0.0.1:8000/'
-            )
-          : '',
+        image: getImageUrl(product.image_url),
         description: product.description || '',
         is_available: product.is_available,
         backendData: product
@@ -321,7 +324,10 @@ async function fetchProducts() {
   }
 }
 
+// ======================================
 // WISHLIST
+// ======================================
+
 function toggleWishlist(product) {
   const index = wishlist.value.indexOf(product.id)
 
@@ -334,7 +340,10 @@ function toggleWishlist(product) {
   }
 }
 
+// ======================================
 // QUICK VIEW
+// ======================================
+
 function openQuickView(product) {
   selectedProduct.value = product
   quantity.value = 1
@@ -356,7 +365,10 @@ function decreaseQuantity() {
   }
 }
 
+// ======================================
 // ADD TO CART
+// ======================================
+
 function addToCart(product, qty = 1) {
   if (product.is_available === false) {
     showMessage('This product is currently unavailable.')
@@ -373,7 +385,10 @@ function addToCart(product, qty = 1) {
   closeQuickView()
 }
 
+// ======================================
 // CART MESSAGE
+// ======================================
+
 function showMessage(message) {
   cartMessage.value = message
 
@@ -385,6 +400,10 @@ function showMessage(message) {
     cartMessage.value = ''
   }, 2500)
 }
+
+// ======================================
+// LIFECYCLE
+// ======================================
 
 onMounted(() => {
   fetchProducts()
