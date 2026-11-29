@@ -5,8 +5,8 @@ import axios from 'axios'
 // API CONFIGURATION
 // ================================
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api'
-const STORAGE_BASE_URL = 'http://127.0.0.1:8000/storage/'
+const API_BASE_URL = 'https://shop.shahedislam.xyz/api'
+const STORAGE_BASE_URL = 'https://shop.shahedislam.xyz/storage/'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -54,8 +54,8 @@ export function getImageUrl(image) {
   // Already a complete URL
   if (image.startsWith('http://') || image.startsWith('https://')) {
     return image
-      .replace('http://localhost/', 'http://127.0.0.1:8000/')
-      .replace('http://127.0.0.1/', 'http://127.0.0.1:8000/')
+      .replace('http://localhost/', 'https://shop.shahedislam.xyz/')
+      .replace('http://127.0.0.1:8000/', 'https://shop.shahedislam.xyz/')
   }
 
   // Remove leading slash
@@ -66,7 +66,7 @@ export function getImageUrl(image) {
     ? cleanPath.replace(/^storage\//, '')
     : cleanPath
 
-  return `http://127.0.0.1:8000/storage/${finalPath}`
+  return `${STORAGE_BASE_URL}${finalPath}`
 }
 
 // ================================
