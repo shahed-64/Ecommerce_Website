@@ -162,66 +162,78 @@ import FooterView from '../components/FooterView.vue'
 import { RouterLink } from 'vue-router'
 import { useCart } from '../stores/cart'
 
+// API.JS CONNECTION
+import {
+  bannerAPI,
+  categoryAPI,
+  getImageUrl
+} from '../services/api'
+
+// ================================
+// CART
+// ================================
+
 const {
   cartCount,
   cartTotal
 } = useCart()
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api'
-const STORAGE_BASE_URL = 'http://127.0.0.1:8000/storage/'
+// ================================
+// CATEGORY DATA
+// ================================
 
 const categories = ref([])
 const loading = ref(false)
 const error = ref('')
 
-// BACKEND BANNERS
+// ================================
+// BANNER DATA
+// ================================
+
 const headerBanner = ref(null)
 const footerBanner = ref(null)
 
-// GET BANNER IMAGE URL
+// ================================
+// BANNER IMAGE URL
+// ================================
+
 function getBannerImage(image) {
-  if (!image) return ''
-
-  if (
-    image.startsWith('http://') ||
-    image.startsWith('https://')
-  ) {
-    return image
-  }
-
-  return STORAGE_BASE_URL + image.replace(/^\/+/, '')
+  return getImageUrl(image)
 }
 
-// LOAD BANNERS FROM BACKEND
-// LOAD BANNERS FROM LOCAL BACKEND
+// ================================
+// RESPONSE DATA HELPER
+// ================================
+
+function extractArray(result) {
+  if (Array.isArray(result)) {
+    return result
+  }
+
+  if (Array.isArray(result?.data)) {
+    return result.data
+  }
+
+  if (Array.isArray(result?.banners)) {
+    return result.banners
+  }
+
+  if (Array.isArray(result?.data?.banners)) {
+    return result.data.banners
+  }
+
+  return []
+}
+
+// ================================
+// LOAD BANNERS FROM API.JS
+// ================================
+
 async function fetchBanners() {
   try {
-    const response = await fetch(`${API_BASE_URL}/public/banners`, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json'
-      },
-      cache: 'no-store'
-    })
+    const response = await bannerAPI.getAll()
 
-    if (!response.ok) {
-      throw new Error(`Banner API Error: ${response.status}`)
-    }
-
-    const result = await response.json()
-
-    console.log('Banner API Full Response:', result)
-
-    // Support different Laravel response structures
-    const banners = Array.isArray(result)
-      ? result
-      : Array.isArray(result.data)
-        ? result.data
-        : Array.isArray(result.banners)
-          ? result.banners
-          : Array.isArray(result.data?.banners)
-            ? result.data.banners
-            : []
+    const banners = extractArray(response.data)
 
     console.log('All Banners:', banners)
 
@@ -242,36 +254,24 @@ async function fetchBanners() {
 
   } catch (err) {
     console.error('Banner Loading Error:', err)
+
     headerBanner.value = null
     footerBanner.value = null
   }
 }
-// LOAD CATEGORIES FROM BACKEND
+
+// ================================
+// LOAD CATEGORIES FROM API.JS
+// ================================
+
 async function fetchCategories() {
   loading.value = true
   error.value = ''
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/storefront/categories`,
-      {
-        headers: {
-          Accept: 'application/json'
-        }
-      }
-    )
+    const response = await categoryAPI.getAll()
 
-    if (!response.ok) {
-      throw new Error('Failed to load categories')
-    }
-
-    const result = await response.json()
-
-    const categoryData = Array.isArray(result)
-      ? result
-      : Array.isArray(result.data)
-        ? result.data
-        : []
+    const categoryData = extractArray(response.data)
 
     categories.value = categoryData.map(category => {
       const name = category.name || 'General'
@@ -288,11 +288,17 @@ async function fetchCategories() {
 
   } catch (err) {
     console.error('Category Loading Error:', err)
+
     error.value = 'Unable to load categories. Please try again.'
+
   } finally {
     loading.value = false
   }
 }
+
+// ================================
+// PAGE INITIALIZATION
+// ================================
 
 onMounted(() => {
   fetchCategories()
