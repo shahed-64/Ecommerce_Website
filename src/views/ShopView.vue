@@ -127,7 +127,7 @@
             <button
               class="add-cart-btn"
               :disabled="!product.is_available"
-              @click="addProduct(product)"
+              @click="handleCardAdd(product)"
             >
               <i class="bi bi-bag-plus"></i>
               {{ product.is_available ? 'Add to Cart' : 'Out of Stock' }}
@@ -207,6 +207,172 @@
       </div>
     </section>
 
+    <!-- VARIANT QUICK VIEW MODAL -->
+    <Transition name="quick-modal">
+      <div
+        v-if="selectedProduct"
+        class="quick-modal-overlay"
+        @click.self="closeQuickView"
+      >
+        <div class="quick-modal">
+          <button
+            class="quick-modal-close"
+            @click="closeQuickView"
+            aria-label="Close"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+
+          <div v-if="quickViewLoading" class="quick-modal-loading">
+            <div class="loading-spinner"></div>
+            <p>Loading product...</p>
+          </div>
+
+          <div v-else class="quick-modal-content">
+            <!-- PRODUCT IMAGE -->
+            <div class="quick-modal-image">
+              <img
+                :src="selectedProduct.image"
+                :alt="selectedProduct.name"
+                @error="handleImageError"
+              />
+            </div>
+
+            <!-- PRODUCT DETAILS -->
+            <div class="quick-modal-details">
+              <span class="quick-modal-category">
+                {{ selectedProduct.category }}
+              </span>
+
+              <h2>{{ selectedProduct.name }}</h2>
+
+              <div class="quick-modal-price">
+                <strong>
+                  ৳{{ Number(quickFinalPrice).toLocaleString('en-BD') }}
+                </strong>
+
+                <del v-if="quickDiscount > 0">
+                  ৳{{ Number(quickBasePrice).toLocaleString('en-BD') }}
+                </del>
+
+                <span v-if="quickDiscountPercentage > 0">
+                  -{{ quickDiscountPercentage }}%
+                </span>
+              </div>
+
+              <p
+                v-if="selectedProduct.description"
+                class="quick-modal-description"
+              >
+                {{ selectedProduct.description }}
+              </p>
+
+              <!-- COLOR SELECTION -->
+              <div
+                v-if="quickViewColors.length"
+                class="variant-group"
+              >
+                <div class="variant-heading">
+                  **Color:**
+                  <span>{{ selectedColor }}</span>
+                </div>
+
+                <div class="variant-options">
+                  <button
+                    v-for="color in quickViewColors"
+                    :key="color"
+                    class="color-option"
+                    :class="{
+                      active: selectedColor === color
+                    }"
+                    @click="selectQuickColor(color)"
+                    :title="color"
+                  >
+                    <span
+                      class="color-circle"
+                      :style="{ backgroundColor: getColorCode(color) }"
+                    ></span>
+                    {{ color }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- SIZE SELECTION -->
+              <div
+                v-if="quickViewSizes.length"
+                class="variant-group"
+              >
+                <div class="variant-heading">
+                  **Size:**
+                  <span>{{ selectedSize }}</span>
+                </div>
+
+                <div class="variant-options">
+                  <button
+                    v-for="size in quickViewSizes"
+                    :key="size"
+                    class="size-option"
+                    :class="{
+                      active: selectedSize === size
+                    }"
+                    @click="selectQuickSize(size)"
+                  >
+                    {{ size }}
+                  </button>
+                </div>
+              </div>
+
+              <div
+                v-if="quickViewVariants.length && !selectedVariant"
+                class="variant-warning"
+              >
+                Please select an available variant.
+              </div>
+
+              <!-- QUANTITY -->
+              <div class="quick-quantity">
+                <span>Quantity</span>
+
+                <div class="quantity-control">
+                  <button
+                    @click="quantity = Math.max(1, quantity - 1)"
+                    :disabled="quantity <= 1"
+                  >
+                    <i class="bi bi-dash"></i>
+                  </button>
+
+                  <span>{{ quantity }}</span>
+
+                  <button @click="quantity++">
+                    <i class="bi bi-plus"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- ADD TO CART -->
+              <button
+                class="quick-add-btn"
+                :disabled="!quickCanPurchase"
+                @click="addSelectedProductToCart"
+              >
+                <i class="bi bi-bag-plus"></i>
+                Add to Cart
+              </button>
+
+              <RouterLink
+                :to="`/product/${selectedProduct.id}`"
+                class="quick-details-link"
+                @click="closeQuickView"
+              >
+                View Full Details
+                <i class="bi bi-arrow-right"></i>
+              </RouterLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <!-- ADD TO CART NOTIFICATION -->
     <Transition name="toast">
       <div v-if="showToast" class="shop-toast">
@@ -238,7 +404,10 @@ import HeaderView from '../components/HeaderView.vue'
 import FooterView from '../components/FooterView.vue'
 import { useCart } from '../stores/cart'
 
-import api, { getImageUrl } from '../services/api'
+import api, {
+  getImageUrl,
+  productAPI
+} from '../services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -362,14 +531,12 @@ const apiError = ref('')
 
 const sortBy = ref('default')
 
-// Read search keyword from URL
 const searchQuery = ref(
   typeof route.query.search === 'string'
     ? route.query.search
     : ''
 )
 
-// Prevent older API requests from overwriting newer results
 let productRequestId = 0
 
 async function fetchProducts() {
@@ -391,7 +558,6 @@ async function fetchProducts() {
       sort: sortMap[sortBy.value] || 'latest'
     }
 
-    // Category filter
     if (selectedCategory.value !== 'All') {
       const selected = categoryItems.value.find(
         category => category.name === selectedCategory.value
@@ -402,7 +568,6 @@ async function fetchProducts() {
       }
     }
 
-    // Search filter
     const keyword = searchQuery.value.trim()
 
     if (keyword) {
@@ -416,14 +581,12 @@ async function fetchProducts() {
       { params }
     )
 
-    // Ignore older request
     if (requestId !== productRequestId) return
 
     const result = response.data
 
     console.log('Shop Products API Response:', result)
 
-    // Laravel pagination response
     const productData = Array.isArray(result)
       ? result
       : Array.isArray(result.data)
@@ -432,7 +595,6 @@ async function fetchProducts() {
           ? result.data.data
           : []
 
-    // Always replace old products with current API results
     products.value = productData.map(product => {
       const basePrice = Number(product.sale_price) || 0
       const discountAmount = Number(product.discount) || 0
@@ -454,6 +616,8 @@ async function fetchProducts() {
 
         image: getImageUrl(product.image_url || product.image),
         is_available: product.is_available,
+        description: product.description || '',
+        sku: product.sku || '',
         backendData: product
       }
     })
@@ -545,6 +709,7 @@ watch(
   },
   { immediate: false }
 )
+
 // ======================================
 // FETCH WHEN FILTERS CHANGE
 // ======================================
@@ -557,17 +722,15 @@ watch(
 )
 
 // ======================================
-// CART
+// CART TOAST
 // ======================================
 
 const showToast = ref(false)
 const toastMessage = ref('')
 let toastTimer = null
 
-function addProduct(product) {
-  addToCart(product, 1)
-
-  toastMessage.value = `${product.name} added to cart!`
+function showCartToast(productName) {
+  toastMessage.value = `${productName} added to cart!`
   showToast.value = true
 
   clearTimeout(toastTimer)
@@ -575,6 +738,398 @@ function addProduct(product) {
   toastTimer = setTimeout(() => {
     showToast.value = false
   }, 2500)
+}
+
+// ======================================
+// VARIANT QUICK VIEW STATE
+// ======================================
+
+const selectedProduct = ref(null)
+const quickViewLoading = ref(false)
+
+const selectedColor = ref('')
+const selectedSize = ref('')
+const quantity = ref(1)
+
+// ======================================
+// FETCH FULL PRODUCT DETAILS
+// ======================================
+
+async function fetchFullProduct(product) {
+  try {
+    const response = await productAPI.getById(product.id)
+
+    const result = response.data
+    const data = result.data || result
+
+    const basePrice = Number(data.sale_price ?? data.salePrice ?? product.price) || 0
+    const discountAmount = Number(data.discount ?? data.discountAmount ?? 0) || 0
+
+    return {
+      ...data,
+
+      id: data.id || product.id,
+      name: data.name || product.name,
+      category: data.category?.name || product.category,
+
+      image: getImageUrl(
+        data.image_url ||
+        data.image ||
+        product.backendData?.image_url ||
+        product.backendData?.image
+      ),
+
+      description: data.description || '',
+      sku: data.sku || '',
+
+      salePrice: basePrice,
+      discountAmount,
+
+      price: Math.max(0, basePrice - discountAmount),
+
+      is_available: data.is_available,
+
+      variants: Array.isArray(data.variants)
+        ? data.variants
+        : []
+    }
+
+  } catch (error) {
+    console.error(
+      'Quick View Product API Error:',
+      error.response?.data || error.message
+    )
+
+    throw error
+  }
+}
+
+// ======================================
+// VARIANT COMPUTED VALUES
+// ======================================
+
+const quickViewVariants = computed(() => {
+  if (!selectedProduct.value) return []
+
+  return (selectedProduct.value.variants || []).filter(
+    variant => variant.is_available
+  )
+})
+
+const quickViewColors = computed(() => {
+  const colors = quickViewVariants.value
+    .map(variant => variant.color)
+    .filter(Boolean)
+
+  return [...new Set(colors)]
+})
+
+const quickViewSizes = computed(() => {
+  let variants = quickViewVariants.value
+
+  if (selectedColor.value) {
+    variants = variants.filter(
+      variant => variant.color === selectedColor.value
+    )
+  }
+
+  const sizes = variants
+    .map(variant => variant.size)
+    .filter(Boolean)
+
+  return [...new Set(sizes)]
+})
+
+const selectedVariant = computed(() => {
+  if (!quickViewVariants.value.length) return null
+
+  return quickViewVariants.value.find(variant => {
+    const colorMatches = !variant.color ||
+      variant.color === selectedColor.value
+
+    const sizeMatches = !variant.size ||
+      variant.size === selectedSize.value
+
+    return colorMatches && sizeMatches
+  }) || null
+})
+
+// ======================================
+// SELECTED VARIANT PRICE
+// ======================================
+
+const quickBasePrice = computed(() => {
+  if (selectedVariant.value) {
+    return Number(
+      selectedVariant.value.sale_price ??
+      selectedProduct.value?.salePrice ??
+      0
+    )
+  }
+
+  return Number(selectedProduct.value?.salePrice || 0)
+})
+
+const quickDiscount = computed(() => {
+  if (selectedVariant.value) {
+    const variantDiscount = Number(
+      selectedVariant.value.discount || 0
+    )
+
+    if (variantDiscount > 0) {
+      return variantDiscount
+    }
+  }
+
+  return Number(selectedProduct.value?.discountAmount || 0)
+})
+
+const quickFinalPrice = computed(() => {
+  return Math.max(
+    0,
+    quickBasePrice.value - quickDiscount.value
+  )
+})
+
+const quickDiscountPercentage = computed(() => {
+  if (quickBasePrice.value <= 0 || quickDiscount.value <= 0) {
+    return 0
+  }
+
+  return Math.round(
+    (quickDiscount.value / quickBasePrice.value) * 100
+  )
+})
+
+// ======================================
+// PRODUCT PURCHASE VALIDATION
+// ======================================
+
+const quickCanPurchase = computed(() => {
+  if (!selectedProduct.value) return false
+
+  if (selectedProduct.value.is_available === false) {
+    return false
+  }
+
+  if (quickViewVariants.value.length) {
+    if (!selectedVariant.value) return false
+  }
+
+  return true
+})
+
+// ======================================
+// COLOR CODE
+// ======================================
+
+function getColorCode(color) {
+  const colorMap = {
+    black: '#000000',
+    white: '#ffffff',
+    red: '#e53935',
+    blue: '#2196f3',
+    navy: '#001f3f',
+    green: '#2e7d32',
+    maroon: '#800000',
+    pink: '#ec407a',
+    yellow: '#fdd835',
+    purple: '#8e24aa',
+    brown: '#795548',
+    grey: '#9e9e9e',
+    gray: '#9e9e9e',
+    orange: '#fb8c00'
+  }
+
+  return colorMap[String(color).toLowerCase()] || color
+}
+
+// ======================================
+// OPEN QUICK VIEW
+// ======================================
+
+async function openQuickView(product) {
+  selectedProduct.value = {
+    ...product
+  }
+
+  selectedColor.value = ''
+  selectedSize.value = ''
+  quantity.value = 1
+
+  quickViewLoading.value = true
+  document.body.style.overflow = 'hidden'
+
+  try {
+    const fullProduct = await fetchFullProduct(product)
+
+    // Ignore if modal was closed while API was loading
+    if (!selectedProduct.value) return
+
+    selectedProduct.value = fullProduct
+
+    if (quickViewVariants.value.length) {
+      const firstVariant = quickViewVariants.value[0]
+
+      selectedColor.value = firstVariant.color || ''
+      selectedSize.value = firstVariant.size || ''
+    }
+
+  } catch (error) {
+    closeQuickView()
+
+    toastMessage.value = 'Unable to load product details.'
+    showToast.value = true
+
+    clearTimeout(toastTimer)
+
+    toastTimer = setTimeout(() => {
+      showToast.value = false
+    }, 2500)
+
+  } finally {
+    quickViewLoading.value = false
+  }
+}
+
+// ======================================
+// CLOSE QUICK VIEW
+// ======================================
+
+function closeQuickView() {
+  selectedProduct.value = null
+  selectedColor.value = ''
+  selectedSize.value = ''
+  quantity.value = 1
+
+  document.body.style.overflow = ''
+}
+
+// ======================================
+// SELECT COLOR
+// ======================================
+
+function selectQuickColor(color) {
+  selectedColor.value = color
+
+  const availableSizes = quickViewVariants.value
+    .filter(variant => variant.color === color)
+    .map(variant => variant.size)
+    .filter(Boolean)
+
+  if (
+    selectedSize.value &&
+    !availableSizes.includes(selectedSize.value)
+  ) {
+    selectedSize.value = availableSizes[0] || ''
+  }
+
+  if (!selectedSize.value && availableSizes.length) {
+    selectedSize.value = availableSizes[0]
+  }
+}
+
+// ======================================
+// SELECT SIZE
+// ======================================
+
+function selectQuickSize(size) {
+  selectedSize.value = size
+}
+
+// ======================================
+// CARD ADD TO CART
+// ======================================
+
+async function handleCardAdd(product) {
+  if (!product.is_available) return
+
+  const backendProduct = product.backendData || {}
+
+  const hasVariants =
+    Array.isArray(backendProduct.variants) &&
+    backendProduct.variants.length > 0
+
+  if (hasVariants) {
+    await openQuickView(product)
+    return
+  }
+
+  addProductToCart(product, 1)
+}
+
+// ======================================
+// ADD PRODUCT TO CART
+// ======================================
+
+function addProductToCart(product, itemQuantity = 1) {
+  const basePrice = Number(
+    product.salePrice ??
+    product.price ??
+    0
+  )
+
+  const discountAmount = Number(
+    product.discountAmount ?? 0
+  )
+
+  const cartProduct = {
+    id: product.id,
+    name: product.name,
+    category: product.category || 'General',
+    image: product.image,
+
+    price: Math.max(0, basePrice - discountAmount),
+
+    sku: product.sku || '',
+    variant_id: null,
+    selectedColor: '',
+    selectedSize: ''
+  }
+
+  addToCart(cartProduct, itemQuantity)
+
+  showCartToast(product.name)
+}
+
+// ======================================
+// ADD SELECTED VARIANT TO CART
+// ======================================
+
+function addSelectedProductToCart() {
+  if (!quickCanPurchase.value || !selectedProduct.value) {
+    return
+  }
+
+  const product = selectedProduct.value
+
+  if (quickViewVariants.value.length && !selectedVariant.value) {
+    return
+  }
+
+  const variant = selectedVariant.value
+
+  const cartProduct = {
+    id: product.id,
+    variant_id: variant?.id || null,
+
+    name: product.name,
+    category: product.category || 'General',
+    image: product.image,
+
+    price: quickFinalPrice.value,
+
+    selectedColor: variant?.color || '',
+    selectedSize: variant?.size || '',
+
+    sku: variant?.sku || product.sku || ''
+  }
+
+  addToCart(cartProduct, quantity.value)
+
+  showCartToast(product.name)
+
+  closeQuickView()
 }
 
 // ======================================
@@ -638,7 +1193,6 @@ onMounted(async () => {
   await fetchBanners()
   await fetchCategories()
 
-  // Fetch products once after initial filters are ready
   await fetchProducts()
 
   window.addEventListener(
@@ -653,10 +1207,11 @@ onUnmounted(() => {
     handleProductSearch
   )
 
-  // Invalidate pending request
   productRequestId++
 
   clearTimeout(toastTimer)
+
+  document.body.style.overflow = ''
 })
 </script>
 
@@ -1001,6 +1556,17 @@ onUnmounted(() => {
   font-size: 16px;
 }
 
+.product-price del {
+  color: #999;
+  font-size: 13px;
+}
+
+.product-price span {
+  color: #b44a3c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* EMPTY */
 .empty-products {
   text-align: center;
@@ -1061,10 +1627,295 @@ onUnmounted(() => {
   margin: 0;
 }
 
+/* ======================================
+   VARIANT QUICK VIEW MODAL
+====================================== */
+
+.quick-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .65);
+  overflow-y: auto;
+}
+
+.quick-modal {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: 0 15px 60px rgba(0, 0, 0, .25);
+}
+
+.quick-modal-close {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #29231f;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+}
+
+.quick-modal-close:hover {
+  background: #29231f;
+  color: #fff;
+}
+
+.quick-modal-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 35px;
+  padding: 35px;
+}
+
+.quick-modal-image {
+  min-height: 420px;
+  background: #f6f3ef;
+  overflow: hidden;
+}
+
+.quick-modal-image img {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  object-fit: cover;
+}
+
+.quick-modal-details {
+  padding: 15px 5px;
+}
+
+.quick-modal-category {
+  color: #a27b45;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+}
+
+.quick-modal-details h2 {
+  margin: 12px 0 15px;
+  color: #29231f;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.quick-modal-price {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.quick-modal-price strong {
+  color: #29231f;
+  font-size: 23px;
+}
+
+.quick-modal-price del {
+  color: #999;
+  font-size: 15px;
+}
+
+.quick-modal-price span {
+  padding: 4px 8px;
+  background: #f9e8e5;
+  color: #b44a3c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quick-modal-description {
+  color: #777;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.variant-group {
+  margin-bottom: 22px;
+}
+
+.variant-heading {
+  margin-bottom: 12px;
+  color: #29231f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.variant-heading span {
+  margin-left: 5px;
+  color: #a27b45;
+  font-weight: 400;
+}
+
+.variant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.color-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #e8e2da;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.color-option.active {
+  border-color: #29231f;
+  color: #29231f;
+}
+
+.color-circle {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+}
+
+.size-option {
+  min-width: 42px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e8e2da;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.size-option.active {
+  background: #29231f;
+  border-color: #29231f;
+  color: #fff;
+}
+
+.variant-warning {
+  margin: 10px 0;
+  color: #b44a3c;
+  font-size: 13px;
+}
+
+.quick-quantity {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 25px 0;
+  color: #29231f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e8e2da;
+}
+
+.quantity-control button {
+  width: 35px;
+  height: 35px;
+  border: 0;
+  background: #fff;
+  color: #29231f;
+  cursor: pointer;
+}
+
+.quantity-control button:disabled {
+  color: #bbb;
+  cursor: not-allowed;
+}
+
+.quantity-control span {
+  min-width: 35px;
+  text-align: center;
+  color: #29231f;
+}
+
+.quick-add-btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  background: #29231f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.quick-add-btn:hover:not(:disabled) {
+  background: #a27b45;
+}
+
+.quick-add-btn:disabled {
+  background: #999;
+  cursor: not-allowed;
+}
+
+.quick-add-btn i {
+  margin-right: 8px;
+}
+
+.quick-details-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 17px;
+  color: #a27b45;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.quick-details-link:hover {
+  color: #29231f;
+}
+
+.quick-modal-loading {
+  padding: 80px 20px;
+  text-align: center;
+  color: #777;
+}
+
+.quick-modal-enter-active,
+.quick-modal-leave-active {
+  transition: opacity .25s ease;
+}
+
+.quick-modal-enter-from,
+.quick-modal-leave-to {
+  opacity: 0;
+}
+
 /* TOAST */
 .shop-toast {
   position: fixed;
-  z-index: 9999;
+  z-index: 10001;
   right: 25px;
   bottom: 25px;
   padding: 15px 22px;
@@ -1099,6 +1950,11 @@ onUnmounted(() => {
 
   .product-image {
     height: 310px;
+  }
+
+  .quick-modal-content {
+    gap: 22px;
+    padding: 25px;
   }
 }
 
@@ -1166,6 +2022,36 @@ onUnmounted(() => {
 
   .shop-footer-banner h2 {
     font-size: 30px;
+  }
+
+  .quick-modal-overlay {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .quick-modal {
+    max-height: 95vh;
+    margin: auto 0;
+  }
+
+  .quick-modal-content {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 18px;
+  }
+
+  .quick-modal-image,
+  .quick-modal-image img {
+    min-height: 260px;
+    max-height: 320px;
+  }
+
+  .quick-modal-details {
+    padding: 5px 0 10px;
+  }
+
+  .quick-modal-details h2 {
+    font-size: 25px;
   }
 }
 
