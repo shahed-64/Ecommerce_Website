@@ -36,7 +36,6 @@
 
       <!-- PRODUCT GRID -->
       <div v-else class="product-grid">
-
         <div
           v-for="product in products"
           :key="product.id"
@@ -57,7 +56,11 @@
               @click="toggleWishlist(product)"
               aria-label="Add to wishlist"
             >
-              <i :class="wishlist.includes(product.id) ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+              <i
+                :class="wishlist.includes(product.id)
+                  ? 'bi bi-heart-fill'
+                  : 'bi bi-heart'"
+              ></i>
             </button>
 
             <RouterLink
@@ -115,11 +118,17 @@
                 <i class="bi bi-star-fill"></i>
                 <i class="bi bi-star-half"></i>
               </span>
-              <span class="rating-count">({{ product.reviews }})</span>
+
+              <span class="rating-count">
+                ({{ product.reviews }})
+              </span>
             </div>
 
             <div class="product-price">
-              <strong>৳{{ product.price.toLocaleString('en-BD') }}</strong>
+              <strong>
+                ৳{{ product.price.toLocaleString('en-BD') }}
+              </strong>
+
               <del v-if="product.oldPrice">
                 ৳{{ product.oldPrice.toLocaleString('en-BD') }}
               </del>
@@ -128,15 +137,19 @@
             <button
               class="add-cart-btn"
               :disabled="product.is_available === false"
-              @click="addToCart(product)"
+              @click="handleCardAdd(product)"
             >
               <i class="bi bi-bag-plus"></i>
-              {{ product.is_available === false ? 'Unavailable' : 'Add to Cart' }}
+
+              {{
+                product.is_available === false
+                  ? 'Unavailable'
+                  : 'Add to Cart'
+              }}
             </button>
 
           </div>
         </div>
-
       </div>
     </div>
 
@@ -158,6 +171,7 @@
 
         <div class="quick-view-content">
 
+          <!-- PRODUCT IMAGE -->
           <div class="quick-view-image">
             <img
               :src="selectedProduct.image || fallbackImage"
@@ -165,7 +179,9 @@
             />
           </div>
 
+          <!-- PRODUCT DETAILS -->
           <div class="quick-view-details">
+
             <span class="product-category">
               {{ selectedProduct.category }}
             </span>
@@ -183,17 +199,20 @@
                 <i class="bi bi-star-fill"></i>
                 <i class="bi bi-star-half"></i>
               </span>
+
               <span class="rating-count">
                 ({{ selectedProduct.reviews }} Reviews)
               </span>
             </div>
 
+            <!-- PRICE -->
             <div class="quick-view-price">
               <strong>
-                ৳{{ selectedProduct.price.toLocaleString('en-BD') }}
+                ৳{{ quickDisplayPrice.toLocaleString('en-BD') }}
               </strong>
-              <del v-if="selectedProduct.oldPrice">
-                ৳{{ selectedProduct.oldPrice.toLocaleString('en-BD') }}
+
+              <del v-if="quickDisplayDiscount > 0">
+                ৳{{ quickDisplayBasePrice.toLocaleString('en-BD') }}
               </del>
             </div>
 
@@ -201,23 +220,146 @@
               {{ selectedProduct.description }}
             </p>
 
+            <!-- LOADING OPTIONS -->
+            <div v-if="quickViewLoading" class="variant-loading">
+              <i class="bi bi-arrow-repeat"></i>
+              Loading product options...
+            </div>
+
+            <template v-else>
+
+              <!-- COLOR OPTIONS -->
+              <div
+                v-if="quickViewColors.length"
+                class="quick-option-group"
+              >
+                <div class="quick-option-heading">
+                  Select Color
+                  <span>
+                    {{ selectedColor || 'Choose a color' }}
+                  </span>
+                </div>
+
+                <div class="quick-color-options">
+                  <button
+                    v-for="color in quickViewColors"
+                    :key="color.name"
+                    type="button"
+                    :title="color.name"
+                    :class="{
+                      selected: selectedColor === color.name
+                    }"
+                    :style="{ background: color.value }"
+                    @click="selectQuickColor(color.name)"
+                  ></button>
+                </div>
+              </div>
+
+              <!-- SIZE OPTIONS -->
+              <div
+                v-if="quickViewSizes.length"
+                class="quick-option-group"
+              >
+                <div class="quick-option-heading">
+                  Select Size
+                  <span>
+                    {{ selectedSize || 'Choose a size' }}
+                  </span>
+                </div>
+
+                <div class="quick-size-options">
+                  <button
+                    v-for="size in quickViewSizes"
+                    :key="size"
+                    type="button"
+                    :class="{
+                      selected: selectedSize === size
+                    }"
+                    :disabled="!isQuickSizeAvailable(size)"
+                    @click="selectQuickSize(size)"
+                  >
+                    {{ size }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- VARIANT WARNING -->
+              <div
+                v-if="
+                  selectedProduct.variants?.length &&
+                  quickViewVariants.length === 0
+                "
+                class="quick-variant-warning"
+              >
+                This product currently has no available variants.
+              </div>
+
+              <div
+                v-else-if="
+                  quickViewVariants.length &&
+                  !selectedVariant
+                "
+                class="quick-variant-warning"
+              >
+                Please select an available product option.
+              </div>
+
+              <!-- STOCK STATUS -->
+              <div
+                class="quick-stock-status"
+                :class="{ 'out-of-stock': !quickCanPurchase }"
+              >
+                <i
+                  :class="quickCanPurchase
+                    ? 'bi bi-check-circle-fill'
+                    : 'bi bi-x-circle-fill'"
+                ></i>
+
+                {{
+                  quickCanPurchase
+                    ? 'In Stock'
+                    : 'Unavailable'
+                }}
+              </div>
+
+            </template>
+
+            <!-- QUANTITY -->
             <div class="quantity-selector">
               <span>Quantity:</span>
 
               <div class="quantity-control">
-                <button @click="decreaseQuantity">−</button>
+                <button
+                  @click="decreaseQuantity"
+                  :disabled="!quickCanPurchase"
+                >
+                  −
+                </button>
+
                 <span>{{ quantity }}</span>
-                <button @click="increaseQuantity">+</button>
+
+                <button
+                  @click="increaseQuantity"
+                  :disabled="!quickCanPurchase"
+                >
+                  +
+                </button>
               </div>
             </div>
 
+            <!-- ADD TO CART -->
             <button
               class="quick-add-btn"
-              :disabled="selectedProduct.is_available === false"
-              @click="addToCart(selectedProduct, quantity)"
+              :disabled="!quickCanPurchase || quickViewLoading"
+              @click="addSelectedProductToCart"
             >
               <i class="bi bi-bag-plus"></i>
-              {{ selectedProduct.is_available === false ? 'Unavailable' : 'Add to Cart' }}
+
+              {{
+                quickCanPurchase
+                  ? 'Add to Cart'
+                  : 'Select Available Option'
+              }}
             </button>
 
             <RouterLink
@@ -228,8 +370,8 @@
               View Full Details
               <i class="bi bi-arrow-right"></i>
             </RouterLink>
-          </div>
 
+          </div>
         </div>
       </div>
     </div>
@@ -246,10 +388,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { RouterLink } from 'vue-router'
+import {
+  ref,
+  computed,
+  onMounted,
+  onUnmounted
+} from 'vue'
 
-// CENTRAL API
+import { RouterLink } from 'vue-router'
 import { productAPI, getImageUrl } from '../services/api'
 
 const emit = defineEmits([
@@ -268,10 +414,15 @@ const selectedProduct = ref(null)
 const quantity = ref(1)
 const cartMessage = ref('')
 
+const quickViewLoading = ref(false)
+const selectedColor = ref('')
+const selectedSize = ref('')
+
 let messageTimer = null
+let requestVersion = 0
 
 // ======================================
-// LOAD PRODUCTS FROM CENTRAL API
+// LOAD PRODUCTS
 // ======================================
 
 async function fetchProducts() {
@@ -292,35 +443,42 @@ async function fetchProducts() {
         ? result.data
         : []
 
-  products.value = productData.map(product => {
-    const basePrice = Number(product.sale_price) || 0
-    const discountAmount = Number(product.discount) || 0
+    products.value = productData.map(product => {
+      const basePrice = Number(product.sale_price) || 0
+      const discountAmount = Number(product.discount) || 0
 
-    const price = Math.max(0, basePrice - discountAmount)
+      const price = Math.max(
+        0,
+        basePrice - discountAmount
+      )
 
-    const hasDiscount = discountAmount > 0 && basePrice > 0
+      const hasDiscount =
+        discountAmount > 0 && basePrice > 0
 
-    return {
-      id: product.id,
-      name: product.name,
-      category: product.category?.name || 'General',
+      return {
+        id: product.id,
+        name: product.name,
+        category: product.category?.name || 'General',
 
-      price,
-      oldPrice: hasDiscount ? basePrice : null,
+        price,
+        oldPrice: hasDiscount ? basePrice : null,
 
-      discount: hasDiscount
-        ? Math.round((discountAmount / basePrice) * 100)
-        : 0,
+        discount: hasDiscount
+          ? Math.round((discountAmount / basePrice) * 100)
+          : 0,
 
-      discountAmount,
+        discountAmount,
 
-      reviews: Number(product.reviews_count) || 0,
-      image: getImageUrl(product.image_url),
-      description: product.description || '',
-      is_available: product.is_available,
-      backendData: product
-    }
-  })
+        reviews: Number(product.reviews_count) || 0,
+        image: getImageUrl(
+          product.image_url || product.image
+        ),
+
+        description: product.description || '',
+        is_available: product.is_available,
+        backendData: product
+      }
+    })
 
   } catch (err) {
     console.error('Trending Products Error:', err)
@@ -339,30 +497,416 @@ function toggleWishlist(product) {
 
   if (index === -1) {
     wishlist.value.push(product.id)
-    emit('wishlist', { product, added: true })
+    emit('wishlist', {
+      product,
+      added: true
+    })
   } else {
     wishlist.value.splice(index, 1)
-    emit('wishlist', { product, added: false })
+    emit('wishlist', {
+      product,
+      added: false
+    })
   }
 }
 
 // ======================================
-// QUICK VIEW
+// FORMAT FULL PRODUCT
 // ======================================
 
-function openQuickView(product) {
-  selectedProduct.value = product
-  quantity.value = 1
-  document.body.style.overflow = 'hidden'
+function formatFullProduct(data, cardProduct = null) {
+  const basePrice = Number(data.sale_price) || 0
+  const discountAmount = Number(data.discount) || 0
+
+  const image = getImageUrl(
+    data.image_url || data.image
+  )
+
+  const hasDiscount =
+    discountAmount > 0 && basePrice > 0
+
+  return {
+    id: data.id,
+    name: data.name,
+
+    category:
+      data.category?.name ||
+      cardProduct?.category ||
+      'General',
+
+    price: Math.max(0, basePrice - discountAmount),
+
+    oldPrice: hasDiscount ? basePrice : null,
+
+    discountAmount,
+
+    discount: hasDiscount
+      ? Math.round((discountAmount / basePrice) * 100)
+      : 0,
+
+    reviews:
+      Number(data.reviews_count) ||
+      cardProduct?.reviews ||
+      0,
+
+    image: image || cardProduct?.image || fallbackImage,
+
+    description: data.description || '',
+
+    is_available: Boolean(data.is_available),
+
+    sku: data.sku || '',
+    salePrice: basePrice,
+
+    variants: Array.isArray(data.variants)
+      ? data.variants
+      : [],
+
+    backendData: data
+  }
 }
 
+// ======================================
+// FETCH FULL PRODUCT DATA
+// ======================================
+
+async function fetchFullProduct(product) {
+  const response = await productAPI.getById(product.id)
+
+  const result = response.data
+  const data = result.data || result
+
+  if (!data || !data.id) {
+    throw new Error('Product data is invalid.')
+  }
+
+  return formatFullProduct(data, product)
+}
+
+// ======================================
+// VARIANT LIST
+// ======================================
+
+const quickViewVariants = computed(() => {
+  return (selectedProduct.value?.variants || []).filter(
+    variant => variant.is_available
+  )
+})
+
+// ======================================
+// COLOR OPTIONS
+// ======================================
+
+const quickViewColors = computed(() => {
+  const uniqueColors = [
+    ...new Set(
+      quickViewVariants.value
+        .map(variant => variant.color)
+        .filter(Boolean)
+    )
+  ]
+
+  const colorMap = {
+    black: '#242424',
+    white: '#ffffff',
+    red: '#e53935',
+    blue: '#344d78',
+    navy: '#172b4d',
+    green: '#456b4c',
+    maroon: '#7b1f32',
+    pink: '#d58e9f',
+    yellow: '#fbc02d',
+    purple: '#7e57c2',
+    brown: '#795548',
+    grey: '#9e9e9e',
+    gray: '#9e9e9e',
+    orange: '#fb8c00'
+  }
+
+  return uniqueColors.map(name => ({
+    name,
+    value: colorMap[name.toLowerCase()] || name
+  }))
+})
+
+// ======================================
+// SIZE OPTIONS
+// ======================================
+
+const quickViewSizes = computed(() => {
+  return [
+    ...new Set(
+      quickViewVariants.value
+        .map(variant => variant.size)
+        .filter(Boolean)
+    )
+  ]
+})
+
+// ======================================
+// SELECTED VARIANT
+// ======================================
+
+const selectedVariant = computed(() => {
+  if (!quickViewVariants.value.length) {
+    return null
+  }
+
+  return quickViewVariants.value.find(variant => {
+    const colorMatches = selectedColor.value
+      ? variant.color === selectedColor.value
+      : true
+
+    const sizeMatches = selectedSize.value
+      ? variant.size === selectedSize.value
+      : true
+
+    return colorMatches && sizeMatches
+  }) || null
+})
+
+// ======================================
+// VARIANT SELECTION
+// ======================================
+
+function isQuickSizeAvailable(size) {
+  return quickViewVariants.value.some(variant => {
+    const sizeMatches = variant.size === size
+
+    const colorMatches = selectedColor.value
+      ? variant.color === selectedColor.value
+      : true
+
+    return sizeMatches && colorMatches
+  })
+}
+
+function selectQuickColor(color) {
+  selectedColor.value = color
+
+  const matchingVariants = quickViewVariants.value.filter(
+    variant => variant.color === color
+  )
+
+  if (
+    selectedSize.value &&
+    !matchingVariants.some(
+      variant => variant.size === selectedSize.value
+    )
+  ) {
+    selectedSize.value = matchingVariants[0]?.size || ''
+  }
+}
+
+function selectQuickSize(size) {
+  if (isQuickSizeAvailable(size)) {
+    selectedSize.value = size
+  }
+}
+
+// ======================================
+// VARIANT PRICE
+// Same formula as Product Details
+// ======================================
+
+const quickDisplayBasePrice = computed(() => {
+  if (selectedVariant.value) {
+    return Number(
+      selectedVariant.value.sale_price ??
+      selectedProduct.value?.salePrice
+    ) || 0
+  }
+
+  return Number(
+    selectedProduct.value?.salePrice
+  ) || 0
+})
+
+const quickDisplayDiscount = computed(() => {
+  const variantDiscount = Number(
+    selectedVariant.value?.discount || 0
+  )
+
+  const productDiscount = Number(
+    selectedProduct.value?.discountAmount || 0
+  )
+
+  const discount = variantDiscount > 0
+    ? variantDiscount
+    : productDiscount
+
+  return Math.min(
+    quickDisplayBasePrice.value,
+    Math.max(0, discount)
+  )
+})
+
+const quickDisplayPrice = computed(() => {
+  return Math.max(
+    0,
+    quickDisplayBasePrice.value -
+    quickDisplayDiscount.value
+  )
+})
+
+// ======================================
+// PURCHASE AVAILABILITY
+// ======================================
+
+const quickCanPurchase = computed(() => {
+  if (!selectedProduct.value?.is_available) {
+    return false
+  }
+
+  if (quickViewLoading.value) {
+    return false
+  }
+
+  if (quickViewVariants.value.length) {
+    return Boolean(selectedVariant.value)
+  }
+
+  if (selectedProduct.value.variants?.length) {
+    return false
+  }
+
+  return true
+})
+
+// ======================================
+// INITIALIZE VARIANT
+// ======================================
+
+function initializeVariantSelection(product) {
+  selectedColor.value = ''
+  selectedSize.value = ''
+
+  const availableVariants = (product.variants || []).filter(
+    variant => variant.is_available
+  )
+
+  selectedColor.value =
+    availableVariants[0]?.color || ''
+
+  selectedSize.value =
+    availableVariants[0]?.size || ''
+}
+
+// ======================================
+// OPEN QUICK VIEW
+// ======================================
+
+async function openQuickView(product) {
+  const currentRequest = ++requestVersion
+
+  selectedProduct.value = {
+    ...product,
+    variants: []
+  }
+
+  quantity.value = 1
+  selectedColor.value = ''
+  selectedSize.value = ''
+
+  quickViewLoading.value = true
+
+  document.body.style.overflow = 'hidden'
+
+  try {
+    const fullProduct = await fetchFullProduct(product)
+
+    if (
+      currentRequest !== requestVersion ||
+      !selectedProduct.value ||
+      selectedProduct.value.id !== product.id
+    ) {
+      return
+    }
+
+    selectedProduct.value = fullProduct
+
+    initializeVariantSelection(fullProduct)
+
+  } catch (err) {
+    console.error('Quick View Product Error:', err)
+
+    if (currentRequest === requestVersion) {
+      showMessage('Unable to load product options.')
+      closeQuickView()
+    }
+  } finally {
+    if (currentRequest === requestVersion) {
+      quickViewLoading.value = false
+    }
+  }
+}
+
+// ======================================
+// CLOSE QUICK VIEW
+// ======================================
+
 function closeQuickView() {
+  requestVersion++
+
   selectedProduct.value = null
+  selectedColor.value = ''
+  selectedSize.value = ''
+  quantity.value = 1
+
+  quickViewLoading.value = false
+
   document.body.style.overflow = ''
 }
 
+// ======================================
+// CARD ADD TO CART
+// ======================================
+
+async function handleCardAdd(product) {
+  if (product.is_available === false) {
+    showMessage('This product is currently unavailable.')
+    return
+  }
+
+  try {
+    const fullProduct = await fetchFullProduct(product)
+
+    if (!fullProduct.is_available) {
+      showMessage('This product is currently unavailable.')
+      return
+    }
+
+    // If variants exist, open selection modal
+    if (fullProduct.variants.length > 0) {
+      selectedProduct.value = fullProduct
+
+      quantity.value = 1
+
+      initializeVariantSelection(fullProduct)
+
+      document.body.style.overflow = 'hidden'
+
+      return
+    }
+
+    // No variants: add directly
+    addProductToCart(fullProduct, 1)
+
+  } catch (err) {
+    console.error('Add to Cart Product Error:', err)
+
+    showMessage('Unable to load product. Please try again.')
+  }
+}
+
+// ======================================
+// QUANTITY
+// ======================================
+
 function increaseQuantity() {
-  quantity.value++
+  if (quickCanPurchase.value) {
+    quantity.value++
+  }
 }
 
 function decreaseQuantity() {
@@ -372,21 +916,76 @@ function decreaseQuantity() {
 }
 
 // ======================================
-// ADD TO CART
+// ADD PRODUCT TO CART
 // ======================================
 
-function addToCart(product, qty = 1) {
-  if (product.is_available === false) {
-    showMessage('This product is currently unavailable.')
-    return
+function addProductToCart(product, qty, variant = null) {
+  const basePrice = variant
+    ? Number(
+        variant.sale_price ?? product.salePrice
+      ) || 0
+    : Number(product.salePrice ?? product.price) || 0
+
+  const variantDiscount = Number(
+    variant?.discount || 0
+  )
+
+  const productDiscount = Number(
+    product.discountAmount || 0
+  )
+
+  const discount = variantDiscount > 0
+    ? variantDiscount
+    : productDiscount
+
+  const finalPrice = Math.max(
+    0,
+    basePrice - Math.min(
+      basePrice,
+      Math.max(0, discount)
+    )
+  )
+
+  const cartProduct = {
+    id: product.id,
+
+    variant_id: variant?.id || null,
+
+    name: product.name,
+    category: product.category,
+    image: product.image || '',
+
+    price: finalPrice,
+
+    selectedColor: variant?.color || '',
+    selectedSize: variant?.size || '',
+
+    sku: variant?.sku || product.sku || ''
   }
 
   emit('add-to-cart', {
-    product,
+    product: cartProduct,
     quantity: qty
   })
 
   showMessage(`${product.name} added to cart`)
+}
+
+// ======================================
+// QUICK VIEW ADD TO CART
+// ======================================
+
+function addSelectedProductToCart() {
+  if (!quickCanPurchase.value || !selectedProduct.value) {
+    showMessage('Please select an available product option.')
+    return
+  }
+
+  addProductToCart(
+    selectedProduct.value,
+    quantity.value,
+    selectedVariant.value
+  )
 
   closeQuickView()
 }
@@ -822,6 +1421,110 @@ onUnmounted(() => {
   line-height: 1.8;
 }
 
+/* VARIANT OPTIONS */
+
+.variant-loading {
+  padding: 15px 0;
+  color: #a77c35;
+  font-size: 13px;
+}
+
+.variant-loading i {
+  margin-right: 7px;
+}
+
+.quick-option-group {
+  padding: 15px 0;
+  border-top: 1px solid #eee;
+}
+
+.quick-option-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 13px;
+  color: #333;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.quick-option-heading span {
+  color: #a77c35;
+  font-weight: 500;
+}
+
+.quick-color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.quick-color-options button {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #fff;
+  outline: 1px solid #ddd;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.quick-color-options button.selected {
+  outline: 2px solid #bd914c;
+}
+
+.quick-size-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.quick-size-options button {
+  min-width: 43px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e5e0d9;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.quick-size-options button:hover,
+.quick-size-options button.selected {
+  border-color: #29231f;
+  background: #29231f;
+  color: #fff;
+}
+
+.quick-size-options button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.quick-variant-warning {
+  margin: 10px 0;
+  color: #b84949;
+  font-size: 12px;
+}
+
+.quick-stock-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 15px;
+  color: #42845a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-stock-status.out-of-stock {
+  color: #b84949;
+}
+
+/* QUANTITY */
+
 .quantity-selector {
   display: flex;
   align-items: center;
@@ -848,6 +1551,11 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
+.quantity-control button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .quantity-control span {
   min-width: 38px;
   text-align: center;
@@ -865,7 +1573,7 @@ onUnmounted(() => {
   transition: 0.3s;
 }
 
-.quick-add-btn:hover {
+.quick-add-btn:hover:not(:disabled) {
   background: #a77c35;
 }
 
