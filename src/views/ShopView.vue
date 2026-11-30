@@ -147,7 +147,17 @@
             </RouterLink>
 
             <div class="product-price">
-              <strong>৳{{ product.price.toLocaleString() }}</strong>
+              <strong>
+                ৳{{ Number(product.price).toLocaleString('en-BD') }}
+              </strong>
+
+              <del v-if="product.oldPrice">
+                ৳{{ Number(product.oldPrice).toLocaleString('en-BD') }}
+              </del>
+
+              <span v-if="product.discount">
+                -{{ product.discount }}%
+              </span>
             </div>
           </div>
         </article>
@@ -423,22 +433,30 @@ async function fetchProducts() {
           : []
 
     // Always replace old products with current API results
-    products.value = productData.map(product => ({
-      id: product.id,
-      name: product.name,
+    products.value = productData.map(product => {
+      const basePrice = Number(product.sale_price) || 0
+      const discountAmount = Number(product.discount) || 0
 
-      category: product.category?.name || 'General',
+      const price = Math.max(0, basePrice - discountAmount)
 
-      price: Number(product.sale_price) || 0,
+      return {
+        id: product.id,
+        name: product.name,
+        category: product.category?.name || 'General',
 
-      image: getImageUrl(
-        product.image_url || product.image
-      ),
+        price,
+        oldPrice: discountAmount > 0 ? basePrice : null,
+        discountAmount,
 
-      is_available: product.is_available,
+        discount: discountAmount > 0 && basePrice > 0
+          ? Math.round((discountAmount / basePrice) * 100)
+          : 0,
 
-      backendData: product
-    }))
+        image: getImageUrl(product.image_url || product.image),
+        is_available: product.is_available,
+        backendData: product
+      }
+    })
 
     totalProducts.value =
       result.total ??

@@ -292,29 +292,35 @@ async function fetchProducts() {
         ? result.data
         : []
 
-    products.value = productData.map(product => {
-      const price = Number(product.sale_price) || 0
-      const regularPrice = Number(product.regular_price) || 0
+  products.value = productData.map(product => {
+    const basePrice = Number(product.sale_price) || 0
+    const discountAmount = Number(product.discount) || 0
 
-      const hasDiscount =
-        regularPrice > price && regularPrice > 0
+    const price = Math.max(0, basePrice - discountAmount)
 
-      return {
-        id: product.id,
-        name: product.name,
-        category: product.category?.name || 'General',
-        price,
-        oldPrice: hasDiscount ? regularPrice : null,
-        discount: hasDiscount
-          ? Math.round(((regularPrice - price) / regularPrice) * 100)
-          : 0,
-        reviews: Number(product.reviews_count) || 0,
-        image: getImageUrl(product.image_url),
-        description: product.description || '',
-        is_available: product.is_available,
-        backendData: product
-      }
-    })
+    const hasDiscount = discountAmount > 0 && basePrice > 0
+
+    return {
+      id: product.id,
+      name: product.name,
+      category: product.category?.name || 'General',
+
+      price,
+      oldPrice: hasDiscount ? basePrice : null,
+
+      discount: hasDiscount
+        ? Math.round((discountAmount / basePrice) * 100)
+        : 0,
+
+      discountAmount,
+
+      reviews: Number(product.reviews_count) || 0,
+      image: getImageUrl(product.image_url),
+      description: product.description || '',
+      is_available: product.is_available,
+      backendData: product
+    }
+  })
 
   } catch (err) {
     console.error('Trending Products Error:', err)
