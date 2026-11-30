@@ -45,7 +45,6 @@
 
     <!-- PRODUCT DETAILS -->
     <main class="details-container">
-
       <div v-if="loading" class="product-loading">
         Loading product details...
       </div>
@@ -56,7 +55,6 @@
       </div>
 
       <template v-else>
-
         <section class="product-main">
 
           <!-- IMAGE GALLERY -->
@@ -94,17 +92,28 @@
 
           <!-- PRODUCT INFORMATION -->
           <div class="product-information">
-
             <div class="product-brand">
               {{ product.brand || 'BASTRO KUTIR' }}
             </div>
 
             <h1>{{ product.name }}</h1>
 
+            <!-- FIXED AMOUNT DISCOUNT PRICE -->
             <div class="price-row">
               <strong>
                 ৳{{ displayPrice.toLocaleString('en-BD') }}
               </strong>
+
+              <del v-if="displayDiscountAmount > 0">
+                ৳{{ displayBasePrice.toLocaleString('en-BD') }}
+              </del>
+
+              <span
+                v-if="displayDiscountAmount > 0"
+                class="save-badge"
+              >
+                Save ৳{{ displayDiscountAmount.toLocaleString('en-BD') }}
+              </span>
             </div>
 
             <p class="product-description">
@@ -178,7 +187,6 @@
 
             <!-- QUANTITY AND CART -->
             <div class="purchase-row">
-
               <div class="quantity-control">
                 <button
                   @click="quantity = Math.max(1, quantity - 1)"
@@ -249,13 +257,11 @@
                 {{ product.brand || 'N/A' }}
               </p>
             </div>
-
           </div>
         </section>
 
         <!-- PRODUCT INFORMATION TABS -->
         <section class="details-tabs">
-
           <div class="tab-buttons">
             <button
               :class="{ active: activeTab === 'description' }"
@@ -280,7 +286,6 @@
           </div>
 
           <div class="tab-content">
-
             <div v-if="activeTab === 'description'">
               <h3>Made for Your Style</h3>
 
@@ -366,13 +371,11 @@
                 Please contact our customer support for return and exchange assistance.
               </p>
             </div>
-
           </div>
         </section>
 
         <!-- RELATED PRODUCTS -->
         <section class="related-section">
-
           <div class="related-heading">
             <div>
               <span class="section-eyebrow">YOU MAY ALSO LIKE</span>
@@ -410,9 +413,7 @@
               </div>
             </article>
           </div>
-
         </section>
-
       </template>
     </main>
 
@@ -496,7 +497,6 @@ const { cartCount, cartTotal, addToCart } = useCart()
 const headerBanner = ref(null)
 const footerBanner = ref(null)
 
-// Banner image URL
 function getBannerImage(image) {
   return getImageUrl(image)
 }
@@ -550,6 +550,8 @@ const product = ref({
   category: '',
   brand: '',
   description: '',
+  salePrice: 0,
+  discount: 0,
   price: 0,
   images: [],
   variants: []
@@ -575,14 +577,12 @@ const zoomStyle = ref({})
 // VARIANTS
 // ======================================
 
-// Available variants
 const variants = computed(() => {
   return (product.value.variants || []).filter(
     variant => variant.is_available
   )
 })
 
-// Available colors
 const colors = computed(() => {
   const uniqueColors = [
     ...new Set(
@@ -615,7 +615,6 @@ const colors = computed(() => {
   }))
 })
 
-// Available sizes
 const sizes = computed(() => {
   return [
     ...new Set(
@@ -626,7 +625,6 @@ const sizes = computed(() => {
   ]
 })
 
-// Selected variant
 const selectedVariant = computed(() => {
   if (!variants.value.length) return null
 
@@ -643,16 +641,51 @@ const selectedVariant = computed(() => {
   }) || null
 })
 
-// Effective price
-const displayPrice = computed(() => {
+// ======================================
+// EFFECTIVE PRODUCT PRICE
+// Fixed amount discount calculation
+// ======================================
+
+const displayBasePrice = computed(() => {
   if (selectedVariant.value) {
-    return Number(selectedVariant.value.sale_price) || 0
+    return Number(
+      selectedVariant.value.sale_price ?? product.value.salePrice
+    ) || 0
   }
 
-  return Number(product.value.price) || 0
+  return Number(product.value.salePrice) || 0
 })
 
-// Availability
+const displayDiscountAmount = computed(() => {
+  const variantDiscount = Number(
+    selectedVariant.value?.discount || 0
+  )
+
+  const productDiscount = Number(
+    product.value.discount || 0
+  )
+
+  const discount = variantDiscount > 0
+    ? variantDiscount
+    : productDiscount
+
+  return Math.min(
+    displayBasePrice.value,
+    Math.max(0, discount)
+  )
+})
+
+const displayPrice = computed(() => {
+  return Math.max(
+    0,
+    displayBasePrice.value - displayDiscountAmount.value
+  )
+})
+
+// ======================================
+// AVAILABILITY
+// ======================================
+
 const isAvailable = computed(() => {
   if (!product.value.is_available) return false
 
@@ -667,7 +700,6 @@ const canPurchase = computed(() => {
   return isAvailable.value && quantity.value > 0
 })
 
-// Check if a size is available with the selected color
 function isSizeAvailable(size) {
   return variants.value.some(variant => {
     const sizeMatches = variant.size === size
@@ -680,7 +712,6 @@ function isSizeAvailable(size) {
   })
 }
 
-// Select color
 function selectColor(color) {
   selectedColor.value = color
 
@@ -698,7 +729,6 @@ function selectColor(color) {
   }
 }
 
-// Select size
 function selectSize(size) {
   if (isSizeAvailable(size)) {
     selectedSize.value = size
@@ -709,11 +739,13 @@ function selectSize(size) {
 // PRODUCT IMAGE AND DATA
 // ======================================
 
-// Map backend product data
 function formatProduct(data) {
   const image = getImageUrl(
     data.image_url || data.image
   )
+
+  const salePrice = Number(data.sale_price) || 0
+  const discount = Number(data.discount) || 0
 
   return {
     id: data.id,
@@ -722,7 +754,11 @@ function formatProduct(data) {
     category: data.category?.name || 'General',
     brand: data.brand?.name || '',
     description: data.description || '',
-    price: Number(data.sale_price) || 0,
+
+    salePrice,
+    discount,
+    price: Math.max(0, salePrice - discount),
+
     image,
     images: image ? [image] : [],
     is_available: Boolean(data.is_available),
@@ -749,12 +785,10 @@ async function fetchProduct() {
       throw new Error('Invalid product ID.')
     }
 
-    // Product API from api.js
     const response = await productAPI.getById(id)
 
     const result = response.data
 
-    // Supports both direct product and data-wrapped response
     const data = result.data || result
 
     product.value = formatProduct(data)
@@ -795,7 +829,6 @@ async function fetchProduct() {
 
 async function fetchRelatedProducts() {
   try {
-    // Product API from api.js
     const response = await productAPI.getAll({
       per_page: 100
     })
@@ -815,13 +848,18 @@ async function fetchRelatedProducts() {
     relatedProducts.value = productList
       .filter(item => Number(item.id) !== Number(product.value.id))
       .slice(0, 4)
-      .map(item => ({
-        id: item.id,
-        name: item.name,
-        category: item.category?.name || 'General',
-        price: Number(item.sale_price) || 0,
-        image: getImageUrl(item.image_url || item.image)
-      }))
+      .map(item => {
+        const salePrice = Number(item.sale_price) || 0
+        const discount = Number(item.discount) || 0
+
+        return {
+          id: item.id,
+          name: item.name,
+          category: item.category?.name || 'General',
+          price: Math.max(0, salePrice - discount),
+          image: getImageUrl(item.image_url || item.image)
+        }
+      })
 
   } catch (err) {
     console.error('Related Products Error:', err)
@@ -904,7 +942,10 @@ function handleAddToCart() {
       name: product.value.name,
       category: product.value.category,
       image: product.value.images[0] || '',
+
+      // Final discounted price
       price: displayPrice.value,
+
       selectedColor: selectedVariant.value?.color || '',
       selectedSize: selectedVariant.value?.size || '',
       sku: selectedVariant.value?.sku || product.value.sku || ''
